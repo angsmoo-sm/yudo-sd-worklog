@@ -139,6 +139,7 @@
       display: flex;
       gap: 5px;
       flex-wrap: wrap;
+      align-items: center;
       background: var(--surface-tint);
       padding: 4px;
       border-radius: 10px;
@@ -161,6 +162,38 @@
       border-color: var(--line);
       box-shadow: var(--shadow-sm);
     }
+
+    .nav-dropdown { position: relative; }
+    .nav-dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 196px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: var(--shadow-md);
+      padding: 5px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 30;
+    }
+    .nav-dropdown.open .nav-dropdown-menu { display: flex; }
+    .nav-dropdown-item {
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-dropdown-item:hover { background: var(--surface-tint); }
+    .nav-dropdown-item.active { background: var(--accent-soft); color: var(--accent); }
 
     main { max-width: 1360px; margin: 0 auto; padding: 14px 20px 28px; }
     .panel { display: none; }
@@ -340,8 +373,14 @@
       background: var(--accent-soft);
       color: var(--accent);
     }
+    .badge.cat-system { background: #dbeafe; color: #1e40af; }
+    .badge.cat-market { background: #ede9fe; color: #5b21b6; }
+    .badge.cat-support { background: #fef3c7; color: #92400e; }
+    .badge.cat-issue { background: #ffe4e6; color: #be123c; }
+    .badge.cat-standard { background: #e2e8f0; color: #334155; }
     .badge.status-완료 { background: var(--ok-soft); color: var(--ok); }
     .badge.status-보류 { background: var(--warn-soft); color: var(--warn); }
+    .badge.status-total { background: #e2e8f0; color: #1e293b; }
     .badge.due-tag { background: #fef2f2; color: #b91c1c; }
     .badge.due-soon { background: #fffbeb; color: #b45309; }
 
@@ -473,6 +512,7 @@
     }
     .actions-left, .actions-right { display: flex; align-items: center; gap: 6px; }
 
+    /* Modal dialogs (진행 메모 / 기본 경로 / 비밀번호) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -482,6 +522,7 @@
       justify-content: center;
       padding: 16px;
       z-index: 40;
+      overscroll-behavior: contain;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
@@ -508,6 +549,7 @@
     .modal-body {
       padding: 12px 16px;
       overflow-y: auto;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -640,8 +682,14 @@
           <button type="button" class="ghost" id="btnLogout">로그아웃</button>
           <nav class="tabs" role="tablist">
             <button class="tab-btn active" data-tab="manage">업무 관리</button>
-            <button class="tab-btn" data-tab="report">보고서 자동 생성</button>
-            <button class="tab-btn" data-tab="data">데이터 백업/설정</button>
+            <button type="button" class="tab-btn" id="btnMemberStatus">인원별 현황</button>
+            <div class="nav-dropdown" id="settingsDropdown">
+              <button type="button" class="tab-btn" id="btnSettingsMenu" aria-expanded="false" aria-haspopup="menu">설정 ▾</button>
+              <div class="nav-dropdown-menu" role="menu">
+                <button type="button" class="nav-dropdown-item" data-tab="report" role="menuitem">보고서 자동 생성</button>
+                <button type="button" class="nav-dropdown-item" data-tab="data" role="menuitem">데이터 백업/설정</button>
+              </div>
+            </div>
           </nav>
         </div>
       </div>
@@ -982,6 +1030,7 @@
       ref,
       onValue,
       off,
+      get,
       set,
       update,
       remove
@@ -1007,6 +1056,13 @@
       "hsik.song@yudoco.net": "송호식"
     };
 
+    const EXCLUDED_MEMBER_STATUS_NAMES = new Set(["김범채"]);
+    const STATUS_GROUPS = [
+      { key: "진행중", label: "진행" },
+      { key: "완료", label: "완료" },
+      { key: "보류", label: "보류" }
+    ];
+
     const CATEGORIES = [
       "신규 시스템 개발",
       "신규 시장 검토·테스트",
@@ -1014,6 +1070,14 @@
       "이슈 원인 분석·개선",
       "표준 도면 및 자료 관리"
     ];
+
+    const CATEGORY_CLASS_MAP = {
+      "신규 시스템 개발": "cat-system",
+      "신규 시장 검토·테스트": "cat-market",
+      "수주 스페셜 기술 지원": "cat-support",
+      "이슈 원인 분석·개선": "cat-issue",
+      "표준 도면 및 자료 관리": "cat-standard"
+    };
 
     const BASE_PATH = "yudo_sol_dev";
     const DEFAULT_AUTHOR = "김상민";
@@ -1037,12 +1101,29 @@
     let uiHeights = loadUiHeights();
     let baseFolderPath = loadBaseFolderPath();
     let snapshotBeforeEdit = null;
-    let formBaseline = null;
     let selectedId = null;
     let isFolderManualLocked = false;
     let formLogs = [];
     let modalEditingIndex = null;
     let isApplyingHeights = false;
+
+    let memberPopupWin = null;
+    let memberPopupState = {
+      year: String(new Date().getFullYear()),
+      period: getQuarter(getLocalTodayStr())
+    };
+
+    function normalizeItem(id, val) {
+      return {
+        id,
+        ...val,
+        logs: Array.isArray(val?.logs) ? val.logs : Object.values(val?.logs || {})
+      };
+    }
+
+    function getCategoryBadgeClass(cat) {
+      return CATEGORY_CLASS_MAP[cat] || "";
+    }
 
     function getLocalTodayStr() {
       const d = new Date();
@@ -1087,7 +1168,7 @@
       const itemsCb = (snap) => {
         const raw = snap.exists() ? snap.val() : {};
         items = Object.entries(raw || {})
-          .map(([id, val]) => ({ id, ...val, logs: Array.isArray(val?.logs) ? val.logs : Object.values(val?.logs || {}) }))
+          .map(([id, val]) => normalizeItem(id, val))
           .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.updatedAt || "").localeCompare(a.updatedAt || ""));
 
         if (!items.some(i => i.id === selectedId)) {
@@ -1096,8 +1177,9 @@
         syncAuthorFilterOptions();
         renderList();
         renderReport();
-        if (selectedId && document.getElementById("editId").value !== selectedId && !hasUnsavedFormChanges()) {
-          openItemDirectly(selectedId);
+        pushMemberPopupState();
+        if (selectedId && document.getElementById("editId").value !== selectedId) {
+          openItemFromMemory(selectedId);
         }
         if (document.getElementById("logModalBackdrop").classList.contains("open")) {
           renderModalLogList();
@@ -1246,7 +1328,7 @@
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
-      setTimeout(() => el.classList.remove("show"), 2200);
+      setTimeout(() => el.classList.remove("show"), 2600);
     }
     async function copyToClipboard(text, successMsg) {
       if (!text) return;
@@ -1279,6 +1361,423 @@
       await copyToClipboard(item.fileName, `파일명 복사됨: ${item.fileName}`);
     };
 
+    /* 상단 탭 & 설정 드롭다운 */
+    const settingsDropdown = document.getElementById("settingsDropdown");
+    const btnSettingsMenu = document.getElementById("btnSettingsMenu");
+
+    function closeSettingsDropdown() {
+      settingsDropdown.classList.remove("open");
+      btnSettingsMenu.setAttribute("aria-expanded", "false");
+    }
+
+    function syncNavActiveState(activeTab) {
+      document.getElementById("panel-manage").classList.toggle("active", activeTab === "manage");
+      document.getElementById("panel-report").classList.toggle("active", activeTab === "report");
+      document.getElementById("panel-data").classList.toggle("active", activeTab === "data");
+
+      document.querySelectorAll('.tab-btn[data-tab="manage"]').forEach(b => {
+        b.classList.toggle("active", activeTab === "manage");
+      });
+
+      const isSettingsTab = activeTab === "report" || activeTab === "data";
+      btnSettingsMenu.classList.toggle("active", isSettingsTab);
+
+      document.querySelectorAll(".nav-dropdown-item[data-tab]").forEach(item => {
+        item.classList.toggle("active", item.dataset.tab === activeTab);
+      });
+    }
+
+    btnSettingsMenu.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const nextOpen = !settingsDropdown.classList.contains("open");
+      settingsDropdown.classList.toggle("open", nextOpen);
+      btnSettingsMenu.setAttribute("aria-expanded", String(nextOpen));
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!settingsDropdown.contains(e.target)) closeSettingsDropdown();
+    });
+
+    function activateTab(tabName) {
+      closeSettingsDropdown();
+      syncNavActiveState(tabName);
+      if (tabName === "report") {
+        const today = getLocalTodayStr();
+        const todayYear = getYear(today);
+        const todayQuarter = getQuarter(today);
+        const repYearEl = document.getElementById("repYear");
+        const repPeriodEl = document.getElementById("repPeriod");
+        if (Array.from(repYearEl.options).some(o => o.value === todayYear)) {
+          repYearEl.value = todayYear;
+        }
+        repPeriodEl.value = todayQuarter;
+        document.getElementById("reportFileName").value = "";
+        if (currentUser && subscribedYear !== repYearEl.value) {
+          attachYearSubscriptions(repYearEl.value);
+        } else {
+          renderReport();
+        }
+      }
+    }
+
+    document.querySelectorAll('.tab-btn[data-tab="manage"], .nav-dropdown-item[data-tab]').forEach(btn => {
+      btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+    });
+
+    /* 배경 스크롤 잠금 (모달 전용) */
+    function syncModalBodyScrollLock() {
+      const anyModalOpen = Array.from(document.querySelectorAll(".modal-backdrop")).some(el => el.classList.contains("open"));
+      document.documentElement.style.overflow = anyModalOpen ? "hidden" : "";
+      document.body.style.overflow = anyModalOpen ? "hidden" : "";
+    }
+
+    /* 듀얼모니터 별도 팝업 창 (window.open) + 차단 시 안내만 + 종료/새로고침/로그아웃 시 자동 닫기 */
+    function closeMemberPopupWindow() {
+      if (memberPopupWin && !memberPopupWin.closed) {
+        try { memberPopupWin.close(); } catch {}
+      }
+      memberPopupWin = null;
+    }
+
+    function getMemberNamesForFilter() {
+      const names = new Set([
+        ...Object.values(EMAIL_TO_AUTHOR),
+        ...items.map(i => (i.author || "").trim()).filter(Boolean)
+      ]);
+      return Array.from(names).sort((a, b) => a.localeCompare(b, "ko"));
+    }
+    function getMemberStatusNames() {
+      return getMemberNamesForFilter().filter(n => !EXCLUDED_MEMBER_STATUS_NAMES.has(n));
+    }
+
+    function buildMemberPopupHtml() {
+      return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>인원별 업무 현황</title>
+  <style>
+    :root {
+      --bg: #eef2f7; --surface: #ffffff; --surface-2: #f8fafc; --surface-tint: #f1f5f9;
+      --text: #0f172a; --muted: #475569; --line: #cbd5e1; --line-soft: #e2e8f0;
+      --accent: #1e40af; --accent-soft: #eff6ff; --ok: #0f766e; --ok-soft: #f0fdfa;
+      --warn: #b45309; --warn-soft: #fffbeb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Malgun Gothic", "Segoe UI", sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--line);
+      padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    }
+    .topbar h1 { margin: 0; font-size: 15px; }
+    .sub { font-size: 11.5px; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    select, button { font-family: inherit; font-size: 12px; font-weight: 600; border-radius: 7px; border: 1px solid var(--line); padding: 5px 9px; background: #fff; color: var(--text); cursor: pointer; }
+    button.primary { background: #1e40af; color: #fff; border-color: #1e40af; }
+    .wrap { padding: 12px 14px 20px; }
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; min-width: 820px; font-size: 12.5px; }
+    th, td { border: 1px solid var(--line); padding: 6px 9px; vertical-align: middle; }
+    thead th { background: var(--surface-tint); font-weight: 700; text-align: center; position: sticky; top: 0; z-index: 2; }
+    td.name-cell { width: 92px; text-align: center; font-weight: 800; background: var(--surface-2); }
+    td.summary-cell { width: 118px; background: #fcfcfd; }
+    td.group-cell { width: 78px; text-align: center; font-weight: 700; background: #f8fafc; white-space: nowrap; }
+    .summary-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    tr.task-row { cursor: pointer; }
+    tr.task-row:hover td.title-cell, tr.task-row:hover td.graph-cell { background: var(--accent-soft); }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+    .badge.status-완료 { background: var(--ok-soft); color: var(--ok); }
+    .badge.status-보류 { background: var(--warn-soft); color: var(--warn); }
+    .badge.status-total { background: #e2e8f0; color: #1e293b; }
+    .badge.cat-system { background: #dbeafe; color: #1e40af; }
+    .badge.cat-market { background: #ede9fe; color: #5b21b6; }
+    .badge.cat-support { background: #fef3c7; color: #92400e; }
+    .badge.cat-issue { background: #ffe4e6; color: #be123c; }
+    .badge.cat-standard { background: #e2e8f0; color: #334155; }
+    .badge.due-tag { background: #fef2f2; color: #b91c1c; }
+    .badge.due-soon { background: #fffbeb; color: #b45309; }
+    .meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 2px; font-size: 11px; color: var(--muted); }
+    .graph-stack { display: flex; flex-direction: column; gap: 4px; width: 270px; }
+    .graph-line { display: grid; grid-template-columns: 48px 1fr 42px; gap: 6px; align-items: center; font-size: 11px; font-weight: 700; }
+    .track { height: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+    .fill-prog { height: 100%; background: linear-gradient(90deg, #0d9488, #10b981); }
+    .fill-ok { height: 100%; background: linear-gradient(90deg, #d97706, #f59e0b); }
+    .fill-warn { height: 100%; background: linear-gradient(90deg, #dc2626, #ef4444); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>인원별 업무 현황</h1>
+      <div id="sub" class="sub">업무 리스트 클릭 시 해당 업무 카드로 이동(상세 내용 확인)</div>
+    </div>
+    <div class="controls">
+      <select id="yearSel"></select>
+      <select id="periodSel">
+        <option value="Q1">1분기 (Q1)</option>
+        <option value="Q2">2분기 (Q2)</option>
+        <option value="Q3">3분기 (Q3)</option>
+        <option value="Q4">4분기 (Q4)</option>
+        <option value="YEAR">연간 전체</option>
+      </select>
+      <button type="button" id="btnToday">오늘 분기로 이동</button>
+      <button type="button" class="primary" id="btnClose">닫기</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:92px;">인원</th>
+            <th style="width:118px;">현황 요약</th>
+            <th style="width:78px;">구분</th>
+            <th>업무 리스트</th>
+            <th style="width:290px;">현황</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    const STATUS_GROUPS = [
+      { key: "진행중", label: "진행" },
+      { key: "완료", label: "완료" },
+      { key: "보류", label: "보류" }
+    ];
+    let latestPayload = { year: String(new Date().getFullYear()), period: "Q4", todayYear: String(new Date().getFullYear()), todayQuarter: "Q4", members: [], items: [] };
+
+    function esc(s) {
+      return String(s ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+    }
+    function summaryBadges(r, d, h, t) {
+      if (t === 0) return '<div class="summary-stack"><span class="badge status-total">총 0건</span></div>';
+      const arr = [];
+      if (r > 0) arr.push('<span class="badge">진행 ' + r + '건</span>');
+      if (d > 0) arr.push('<span class="badge status-완료">완료 ' + d + '건</span>');
+      if (h > 0) arr.push('<span class="badge status-보류">보류 ' + h + '건</span>');
+      arr.push('<span class="badge status-total">총 ' + t + '건</span>');
+      return '<div class="summary-stack">' + arr.join("") + '</div>';
+    }
+    function render() {
+      const { year, period, members, items } = latestPayload;
+      const yearSel = document.getElementById("yearSel");
+      const nowY = new Date().getFullYear();
+      const years = Array.from(new Set([String(nowY - 1), String(nowY), String(nowY + 1), year])).sort().reverse();
+      yearSel.innerHTML = years.map(y => '<option value="' + y + '">' + y + '년</option>').join("");
+      yearSel.value = year;
+      document.getElementById("periodSel").value = period;
+      document.getElementById("sub").textContent =
+        (period === "YEAR" ? year + "년 연간 전체" : year + "년 " + period) +
+        " · 대상 " + members.length + "명 · 총 " + items.length + "건 · 업무 리스트 클릭 시 해당 업무 카드로 이동(상세 내용 확인)";
+
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = members.map(name => {
+        const list = items.filter(i => i.author === name);
+        const r = list.filter(t => t.status === "진행중").length;
+        const d = list.filter(t => t.status === "완료").length;
+        const h = list.filter(t => t.status === "보류").length;
+        const total = list.length;
+        if (!total) {
+          return '<tr><td class="name-cell">' + esc(name) + '</td><td class="summary-cell">' + summaryBadges(0,0,0,0) + '</td><td class="group-cell" style="color:var(--muted);">-</td><td style="color:var(--muted);">해당 기간 업무 없음</td><td style="color:var(--muted);text-align:center;">-</td></tr>';
+        }
+        const groups = STATUS_GROUPS.map(g => ({
+          ...g,
+          tasks: list.filter(t => t.status === g.key).sort((a,b) => (a.date||"").localeCompare(b.date||"") || (a.title||"").localeCompare(b.title||"","ko"))
+        })).filter(g => g.tasks.length > 0);
+        const rows = [];
+        groups.forEach((g, gIdx) => {
+          g.tasks.forEach((t, tIdx) => {
+            rows.push({ g, rowspan: g.tasks.length, firstG: tIdx === 0, firstM: gIdx === 0 && tIdx === 0, t });
+          });
+        });
+        return rows.map(entry => {
+          const t = entry.t;
+          const fillClass = t.isDelayed ? "fill-warn" : "fill-ok";
+          const nameTd = entry.firstM ? '<td class="name-cell" rowspan="' + rows.length + '">' + esc(name) + '</td>' : '';
+          const sumTd = entry.firstM ? '<td class="summary-cell" rowspan="' + rows.length + '">' + summaryBadges(r,d,h,total) + '</td>' : '';
+          const grpTd = entry.firstG ? '<td class="group-cell" rowspan="' + entry.rowspan + '"><span class="badge status-' + esc(entry.g.key) + '">' + esc(entry.g.label) + '</span></td>' : '';
+          return '<tr class="task-row" data-id="' + esc(t.id) + '" data-year="' + esc(t.year) + '">' +
+            nameTd + sumTd + grpTd +
+            '<td class="title-cell"><div style="font-weight:700;">' + esc(t.title) + '</div><div class="meta"><span class="badge ' + esc(t.catClass) + '">' + esc(t.category) + '</span><span>' + esc(t.date) + (t.dueDate ? ' ~ ' + esc(t.dueDate) : '') + '</span>' + (t.dueBadge ? '<span class="badge ' + esc(t.dueClass) + '">' + esc(t.dueBadge) + '</span>' : '') + '</div></td>' +
+            '<td class="graph-cell"><div class="graph-stack"><div class="graph-line"><span>진행률</span><div class="track"><div class="fill-prog" style="width:' + t.progress + '%"></div></div><span style="text-align:right;">' + t.progress + '%</span></div><div class="graph-line"><span>경과율</span><div class="track"><div class="' + fillClass + '" style="width:' + (t.hasDue ? t.elapsedPercent : 0) + '%"></div></div><span style="text-align:right;">' + esc(t.elapsedLabel) + '</span></div></div></td>' +
+          '</tr>';
+        }).join("");
+      }).join("");
+    }
+
+    document.getElementById("tbody").addEventListener("click", (e) => {
+      const tr = e.target.closest("tr.task-row");
+      if (!tr || !tr.dataset.id) return;
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: "SELECT_ITEM", id: tr.dataset.id, year: tr.dataset.year }, "*");
+      }
+    });
+    document.getElementById("yearSel").addEventListener("change", (e) => {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: "CHANGE_PERIOD", year: e.target.value, period: document.getElementById("periodSel").value }, "*");
+      }
+    });
+    document.getElementById("periodSel").addEventListener("change", (e) => {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: "CHANGE_PERIOD", year: document.getElementById("yearSel").value, period: e.target.value }, "*");
+      }
+    });
+    document.getElementById("btnToday").addEventListener("click", () => {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: "CHANGE_PERIOD", year: latestPayload.todayYear, period: latestPayload.todayQuarter }, "*");
+      }
+    });
+    document.getElementById("btnClose").addEventListener("click", () => window.close());
+    window.addEventListener("message", (e) => {
+      if (e.data && e.data.type === "STATE_SYNC") {
+        latestPayload = e.data.payload;
+        render();
+      }
+    });
+    const openerGuard = setInterval(() => {
+      if (!window.opener || window.opener.closed) {
+        clearInterval(openerGuard);
+        window.close();
+      }
+    }, 1000);
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage({ type: "POPUP_READY" }, "*");
+    }
+  <\/script>
+</body>
+</html>`;
+    }
+
+    function pushMemberPopupState() {
+      if (!memberPopupWin || memberPopupWin.closed) return;
+      const year = memberPopupState.year || subscribedYear;
+      const period = memberPopupState.period || "YEAR";
+      const scoped = items.filter(i => {
+        if (getYear(i.date) !== year) return false;
+        if (period !== "YEAR" && getQuarter(i.date) !== period) return false;
+        return true;
+      }).map(i => {
+        const elapsed = computeElapsedInfo(i);
+        return {
+          id: i.id,
+          year: getYear(i.date),
+          author: i.author || currentAuthor,
+          title: i.title,
+          category: i.category,
+          catClass: getCategoryBadgeClass(i.category),
+          status: i.status,
+          date: i.date,
+          dueDate: i.dueDate || "",
+          progress: Math.min(100, Math.max(0, Number(i.progress || 0))),
+          hasDue: elapsed.hasDue,
+          elapsedPercent: elapsed.percent,
+          elapsedLabel: elapsed.label,
+          isDelayed: elapsed.isDelayed,
+          dueBadge: elapsed.badge,
+          dueClass: elapsed.badgeClass
+        };
+      });
+      const today = getLocalTodayStr();
+      memberPopupWin.postMessage({
+        type: "STATE_SYNC",
+        payload: {
+          year,
+          period,
+          todayYear: getYear(today),
+          todayQuarter: getQuarter(today),
+          members: getMemberStatusNames(),
+          items: scoped
+        }
+      }, "*");
+    }
+
+    function openMemberPopupWindow() {
+      const today = getLocalTodayStr();
+      memberPopupState = { year: getYear(today), period: getQuarter(today) };
+
+      if (memberPopupWin && !memberPopupWin.closed) {
+        memberPopupWin.focus();
+        if (currentUser && subscribedYear !== memberPopupState.year) {
+          attachYearSubscriptions(memberPopupState.year);
+        } else {
+          pushMemberPopupState();
+        }
+        return;
+      }
+
+      const features = "width=1140,height=760,resizable=yes,scrollbars=yes";
+      const popup = window.open("", "yudoMemberStatusPopup", features);
+      if (!popup || popup.closed) {
+        toast("브라우저 팝업이 차단되어 있습니다. 주소창에서 팝업을 허용해 주세요.");
+        return;
+      }
+      memberPopupWin = popup;
+      popup.document.open();
+      popup.document.write(buildMemberPopupHtml());
+      popup.document.close();
+      popup.focus();
+
+      if (currentUser && subscribedYear !== memberPopupState.year) {
+        attachYearSubscriptions(memberPopupState.year);
+      } else {
+        pushMemberPopupState();
+      }
+    }
+
+    window.addEventListener("message", async (e) => {
+      if (e.source !== memberPopupWin || !e.data) return;
+      if (e.data.type === "POPUP_READY") {
+        pushMemberPopupState();
+        return;
+      }
+      if (e.data.type === "CHANGE_PERIOD") {
+        memberPopupState = {
+          year: String(e.data.year || subscribedYear),
+          period: String(e.data.period || "YEAR")
+        };
+        if (currentUser && subscribedYear !== memberPopupState.year) {
+          attachYearSubscriptions(memberPopupState.year);
+        } else {
+          pushMemberPopupState();
+        }
+        return;
+      }
+      if (e.data.type === "SELECT_ITEM") {
+        const latest = await fetchLatestItemFromRtdb(e.data.id, e.data.year);
+        if (!latest) return;
+        activateTab("manage");
+        const targetYear = getYear(latest.date);
+        if (targetYear !== subscribedYear && currentUser) {
+          selectedId = latest.id;
+          const filterYearEl = document.getElementById("filterYear");
+          if (Array.from(filterYearEl.options).some(o => o.value === targetYear)) {
+            filterYearEl.value = targetYear;
+          }
+          attachYearSubscriptions(targetYear);
+        }
+        openItemDirectly(latest);
+        scrollCardIntoView(latest.id);
+      }
+    });
+
+    window.addEventListener("pagehide", closeMemberPopupWindow);
+    window.addEventListener("beforeunload", closeMemberPopupWindow);
+
+    document.getElementById("btnMemberStatus").addEventListener("click", openMemberPopupWindow);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const openModal = document.querySelector(".modal-backdrop.open");
+        if (openModal) {
+          openModal.classList.remove("open");
+          syncModalBodyScrollLock();
+        }
+        closeSettingsDropdown();
+      }
+    });
+
     function updateFormLogSummary() {
       const el = document.getElementById("formLogSummary");
       if (!formLogs.length) { el.textContent = "등록된 메모 0건"; return; }
@@ -1309,7 +1808,6 @@
       if (snapshotBeforeEdit && snapshotBeforeEdit.id === editId) {
         snapshotBeforeEdit = { ...snapshotBeforeEdit, logs: structuredClone(nextLogs) };
       }
-      captureFormBaseline();
       return true;
     }
     function renderModalLogList() {
@@ -1345,11 +1843,13 @@
       document.getElementById("mLogText").value = "";
       renderModalLogList();
       document.getElementById("logModalBackdrop").classList.add("open");
+      syncModalBodyScrollLock();
       document.getElementById("mLogText").focus();
     }
     function closeLogModal() {
       document.getElementById("logModalBackdrop").classList.remove("open");
       modalEditingIndex = null;
+      syncModalBodyScrollLock();
     }
     window.startEditModalLog = (idx) => {
       const log = getActiveModalLogs()[idx];
@@ -1396,9 +1896,13 @@
     function openBaseFolderModal() {
       document.getElementById("baseFolderInput").value = baseFolderPath;
       document.getElementById("baseFolderModalBackdrop").classList.add("open");
+      syncModalBodyScrollLock();
       document.getElementById("baseFolderInput").focus();
     }
-    function closeBaseFolderModal() { document.getElementById("baseFolderModalBackdrop").classList.remove("open"); }
+    function closeBaseFolderModal() {
+      document.getElementById("baseFolderModalBackdrop").classList.remove("open");
+      syncModalBodyScrollLock();
+    }
     document.getElementById("btnOpenBaseFolderModal").addEventListener("click", openBaseFolderModal);
     document.getElementById("btnCloseBaseFolderModal").addEventListener("click", closeBaseFolderModal);
     document.getElementById("btnResetBaseFolderDefault").addEventListener("click", () => {
@@ -1414,11 +1918,15 @@
     document.getElementById("baseFolderModalBackdrop").addEventListener("click", e => { if (e.target.id === "baseFolderModalBackdrop") closeBaseFolderModal(); });
 
     // 비밀번호 변경 모달
-    const closePasswordModal = () => document.getElementById("passwordModalBackdrop").classList.remove("open");
+    const closePasswordModal = () => {
+      document.getElementById("passwordModalBackdrop").classList.remove("open");
+      syncModalBodyScrollLock();
+    };
     document.getElementById("btnOpenPasswordModal").addEventListener("click", () => {
       document.getElementById("passwordForm").reset();
       document.getElementById("pwMsg").textContent = "";
       document.getElementById("passwordModalBackdrop").classList.add("open");
+      syncModalBodyScrollLock();
     });
     document.getElementById("btnClosePasswordModal").addEventListener("click", closePasswordModal);
     document.getElementById("btnCancelPasswordModal").addEventListener("click", closePasswordModal);
@@ -1451,30 +1959,6 @@
         msgEl.textContent = `변경 실패: ${err.code || err.message}`;
       }
     });
-
-    function getFormState() {
-      return {
-        editId: document.getElementById("editId").value,
-        title: document.getElementById("fTitle").value.trim(),
-        author: document.getElementById("fAuthor").value.trim(),
-        category: document.getElementById("fCategory").value,
-        date: document.getElementById("fDate").value,
-        dueDate: document.getElementById("fDueDate").value,
-        vendor: document.getElementById("fVendor").value.trim(),
-        system: document.getElementById("fSystem").value.trim(),
-        amount: String(parseAmountInput(document.getElementById("fAmount").value) ?? ""),
-        amountStatus: document.getElementById("fAmountStatus").value,
-        amountReason: document.getElementById("fAmountReason").value.trim(),
-        status: document.getElementById("fStatus").value,
-        progress: String(document.getElementById("fProgress").value ?? "0"),
-        folder: document.getElementById("fFolder").value.trim(),
-        fileName: document.getElementById("fFileName").value.trim(),
-        review: document.getElementById("fReview").value.trim(),
-        logs: formLogs
-      };
-    }
-    function captureFormBaseline() { formBaseline = JSON.stringify(getFormState()); }
-    function hasUnsavedFormChanges() { return formBaseline ? JSON.stringify(getFormState()) !== formBaseline : false; }
 
     function collectFormItem(existingId) {
       const isNew = !existingId;
@@ -1542,7 +2026,7 @@
         attachYearSubscriptions(targetYear);
       }
       toast("RTDB에 저장되었습니다.");
-      openItemDirectly(selectedId);
+      openItemDirectly(next);
       return true;
     }
 
@@ -1588,12 +2072,9 @@
       const sel = document.getElementById("filterAuthor");
       if (!sel) return;
       const prev = sel.value || "ALL";
-      const names = new Set([
-        ...Object.values(EMAIL_TO_AUTHOR),
-        ...items.map(i => (i.author || "").trim()).filter(Boolean)
-      ]);
+      const names = getMemberNamesForFilter();
       sel.innerHTML = `<option value="ALL">전체 PM</option>`;
-      Array.from(names).sort((a, b) => a.localeCompare(b, "ko")).forEach(name => {
+      names.forEach(name => {
         sel.add(new Option(name, name));
       });
       sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : "ALL";
@@ -1637,17 +2118,18 @@
         const progress = Math.min(100, Math.max(0, Number(item.progress || 0)));
         const elapsed = computeElapsedInfo(item);
         const elapsedClass = elapsed.isDelayed ? "meter-elapsed-warn" : "meter-elapsed-ok";
+        const catClass = getCategoryBadgeClass(item.category);
         const logs = item.logs || [];
         return `
-          <article class="card selectable ${isSelected ? "selected" : ""}" onclick="editItem('${item.id}')">
+          <article class="card selectable ${isSelected ? "selected" : ""}" data-item-id="${escapeHtml(item.id)}" onclick="editItem('${escapeHtml(item.id)}', '${escapeHtml(getYear(item.date))}')">
             <div class="card-header">
               <div>
                 <div class="badges">
                   ${isSelected ? `<span class="badge selected-tag">선택됨</span>` : ""}
-                  <span class="badge">${item.category}</span>
-                  <span class="badge status-${item.status}">${item.status}</span>
-                  ${elapsed.badge ? `<span class="badge ${elapsed.badgeClass}">${elapsed.badge}</span>` : ""}
-                  <span style="font-size:12px; color:var(--muted);">${item.date} (${getQuarter(item.date)})${item.dueDate ? ` · 예정 ${item.dueDate}` : ""}</span>
+                  <span class="badge ${catClass}">${escapeHtml(item.category)}</span>
+                  <span class="badge status-${escapeHtml(item.status)}">${escapeHtml(item.status)}</span>
+                  ${elapsed.badge ? `<span class="badge ${elapsed.badgeClass}">${escapeHtml(elapsed.badge)}</span>` : ""}
+                  <span style="font-size:12px; color:var(--muted);">${escapeHtml(item.date)} (${getQuarter(item.date)})${item.dueDate ? ` · 예정 ${escapeHtml(item.dueDate)}` : ""}</span>
                 </div>
                 <h3 style="margin:5px 0 0; font-size:15px;">${escapeHtml(item.title)}</h3>
               </div>
@@ -1664,8 +2146,8 @@
               <div class="meta-line" title="${escapeHtml(amtText)}"><strong>수주:</strong><span class="meta-text">${escapeHtml(amtText)}</span></div>
             </div>
             <div class="card-actions">
-              <button type="button" class="mini" onclick="copyCardFullPath(event, '${item.id}')" ${item.folder ? "" : "disabled"}>폴더 경로 복사</button>
-              <button type="button" class="mini" onclick="copyCardFileName(event, '${item.id}')" ${item.fileName ? "" : "disabled"}>파일명 복사</button>
+              <button type="button" class="mini" onclick="copyCardFullPath(event, '${escapeHtml(item.id)}')" ${item.folder ? "" : "disabled"}>폴더 경로 복사</button>
+              <button type="button" class="mini" onclick="copyCardFileName(event, '${escapeHtml(item.id)}')" ${item.fileName ? "" : "disabled"}>파일명 복사</button>
             </div>
             <p style="margin:5px 0; font-size:12.5px;">${escapeHtml(item.review || "")}</p>
             <div class="logs" data-log-box="1">
@@ -1710,11 +2192,9 @@
       updateFormLogSummary();
       applyItemReviewHeight(item.id);
       isFolderManualLocked = true;
-      captureFormBaseline();
     }
 
-    function openItemDirectly(id) {
-      const item = items.find(i => i.id === id);
+    function openItemDirectly(item) {
       if (!item) return;
       selectedId = item.id;
       snapshotBeforeEdit = structuredClone(item);
@@ -1723,13 +2203,45 @@
       renderList();
     }
 
-    window.editItem = (id) => {
-      if (id === selectedId && document.getElementById("editId").value === id) return;
-      if (hasUnsavedFormChanges() && confirm("수정된 내용이 있습니다. 저장할까요?\n(확인: 저장 후 이동 / 취소: 저장하지 않고 이동)")) {
-        saveCurrentForm(id);
-        return;
+    function openItemFromMemory(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      openItemDirectly(item);
+    }
+
+    async function fetchLatestItemFromRtdb(id, hintYear) {
+      const memItem = items.find(i => i.id === id);
+      const targetYear = String(hintYear || (memItem ? getYear(memItem.date) : subscribedYear));
+      if (!currentUser) return memItem || null;
+      try {
+        const snap = await get(ref(db, `${BASE_PATH}/years/${targetYear}/items/${id}`));
+        if (snap.exists()) return normalizeItem(id, snap.val());
+      } catch (err) {
+        console.warn("최신 항목 조회 실패, 메모리 데이터 사용:", err);
       }
-      openItemDirectly(id);
+      return memItem || null;
+    }
+
+    function scrollCardIntoView(id) {
+      requestAnimationFrame(() => {
+        const card = document.querySelector(`[data-item-id="${CSS.escape(id)}"]`);
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+
+    window.editItem = async (id, itemYear) => {
+      const latest = await fetchLatestItemFromRtdb(id, itemYear);
+      if (!latest) return;
+      const targetYear = getYear(latest.date);
+      if (targetYear !== subscribedYear && currentUser) {
+        selectedId = latest.id;
+        const filterYearEl = document.getElementById("filterYear");
+        if (Array.from(filterYearEl.options).some(o => o.value === targetYear)) {
+          filterYearEl.value = targetYear;
+        }
+        attachYearSubscriptions(targetYear);
+      }
+      openItemDirectly(latest);
     };
 
     function resetFormDirectly() {
@@ -1749,16 +2261,7 @@
       document.getElementById("btnDeleteItem").style.display = "none";
       updateFormLogSummary();
       applyItemReviewHeight(null);
-      captureFormBaseline();
       renderList();
-    }
-
-    function resetFormWithCheck() {
-      if (hasUnsavedFormChanges() && confirm("수정된 내용이 있습니다. 저장할까요?\n(확인: 저장 후 초기화 / 취소: 저장하지 않고 초기화)")) {
-        saveCurrentForm(null);
-        return;
-      }
-      resetFormDirectly();
     }
 
     const reviewTextarea = document.getElementById("fReview");
@@ -1816,8 +2319,8 @@
       resetFormDirectly();
       toast("삭제되었습니다.");
     });
-    document.getElementById("btnNewItem").addEventListener("click", resetFormWithCheck);
-    document.getElementById("btnResetForm").addEventListener("click", resetFormWithCheck);
+    document.getElementById("btnNewItem").addEventListener("click", resetFormDirectly);
+    document.getElementById("btnResetForm").addEventListener("click", resetFormDirectly);
 
     ["filterYear", "filterQuarter", "filterCategory", "filterStatus", "filterAuthor", "filterKeyword", "filterIncludeLogs"].forEach(id => {
       document.getElementById(id).addEventListener("input", renderList);
@@ -1907,32 +2410,6 @@
       setTimeout(() => { document.title = DEFAULT_TITLE; }, 500);
     });
 
-    document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn[data-tab]").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
-        if (btn.dataset.tab === "report") {
-          const today = getLocalTodayStr();
-          const todayYear = getYear(today);
-          const todayQuarter = getQuarter(today);
-          const repYearEl = document.getElementById("repYear");
-          const repPeriodEl = document.getElementById("repPeriod");
-          if (Array.from(repYearEl.options).some(o => o.value === todayYear)) {
-            repYearEl.value = todayYear;
-          }
-          repPeriodEl.value = todayQuarter;
-          document.getElementById("reportFileName").value = "";
-          if (currentUser && subscribedYear !== repYearEl.value) {
-            attachYearSubscriptions(repYearEl.value);
-          } else {
-            renderReport();
-          }
-        }
-      });
-    });
-
     document.getElementById("btnExportJson").addEventListener("click", () => {
       const payload = JSON.stringify({ exportedAt: new Date().toISOString(), year: subscribedYear, items, plans }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
@@ -2005,6 +2482,7 @@
     });
 
     document.getElementById("btnLogout").addEventListener("click", async () => {
+      closeMemberPopupWindow();
       detachYearSubscriptions();
       await signOut(auth);
     });
@@ -2012,6 +2490,7 @@
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
       if (!user) {
+        closeMemberPopupWindow();
         detachYearSubscriptions();
         items = [];
         plans = {};
@@ -2026,6 +2505,7 @@
       document.getElementById("appShell").classList.remove("hidden");
       initSelects();
       resetFormDirectly();
+      activateTab("manage");
       attachYearSubscriptions(subscribedYear);
     });
 
