@@ -881,7 +881,6 @@
           <h3 id="logModalTitle">날짜별 진행 메모 관리</h3>
           <div id="logModalSub" style="font-size:12px; color:var(--muted);"></div>
         </div>
-        <button type="button" class="ghost" id="btnCloseLogModalHeader">닫기</button>
       </div>
       <div class="modal-body">
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -1352,7 +1351,6 @@
     };
 
     document.getElementById("btnOpenLogModal").addEventListener("click", openLogModal);
-    document.getElementById("btnCloseLogModalHeader").addEventListener("click", closeLogModal);
     document.getElementById("btnCloseLogModalFooter").addEventListener("click", closeLogModal);
     document.getElementById("btnAddOrUpdateModalLog").addEventListener("click", async () => {
       const date = document.getElementById("mLogDate").value || getLocalTodayStr();
