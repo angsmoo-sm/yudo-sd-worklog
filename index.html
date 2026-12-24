@@ -978,17 +978,17 @@
                         <button type="button" class="mini" id="btnCopyFormFolderName">폴더명 복사</button>
                       </div>
                     </div>
-                    <input id="fFolder" placeholder="예: 2026.12.24 - 진성산업 - SAS 45 HIGH Gate 개선 검토" />
+                    <input id="fFolder" tabindex="-1" placeholder="예: 2026.12.24 - 진성산업 - SAS 45 HIGH Gate 개선 검토" />
                   </div>
                   <div class="field">
                     <div class="field-label-row">
                       <label for="fFileName">파일명</label>
                       <button type="button" class="mini" id="btnCopyFormFileName">파일명 복사</button>
                     </div>
-                    <input id="fFileName" placeholder="예: YCtrl_v4_검토서_Rev2.pptx" />
+                    <input id="fFileName" tabindex="-1" placeholder="예: YCtrl_v4_검토서_Rev2.pptx" />
                   </div>
                   <div class="field">
-                    <label for="fReview">검토 내용 / 요약 (줄바꿈: Shift+Enter)</label>
+                    <label for="fReview">검토 내용 / 요약 (줄바꿈: Enter·Shift+Enter, 이동: Shift+Tab)</label>
                     <textarea id="fReview" placeholder="핵심 검토 사항, 테스트 결과, 원인 분석 및 개선방안"></textarea>
                   </div>
                   <div class="field">
@@ -1297,6 +1297,21 @@
       return Boolean(e.isComposing || e.keyCode === 229);
     }
 
+    function trimText(val) {
+      return String(val ?? "").trim();
+    }
+
+    function normalizeReviewText(val) {
+      const normalizedLines = String(val ?? "")
+        .replace(/\r\n?/g, "\n")
+        .split("\n")
+        .map(line => line.replace(/[ \t]+$/g, ""));
+      return normalizedLines
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .replace(/^\n+|\n+$/g, "");
+    }
+
     function normalizeItem(id, val) {
       return {
         id,
@@ -1319,7 +1334,7 @@
     }
 
     function parseValidDateStr(raw) {
-      const s = String(raw || "").trim();
+      const s = trimText(raw);
       const m = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/.exec(s);
       if (!m) return null;
       const y = Number(m[1]);
@@ -1339,11 +1354,11 @@
     }
 
     function loadBaseFolderPath() {
-      const raw = (localStorage.getItem(BASE_FOLDER_KEY) || "").trim().replace(/[\\/]+$/, "");
+      const raw = trimText(localStorage.getItem(BASE_FOLDER_KEY) || "").replace(/[\\/]+$/, "");
       return raw || DEFAULT_BASE_FOLDER_PATH;
     }
     function saveBaseFolderPath(val) {
-      const cleaned = String(val || "").trim().replace(/[\\/]+$/, "") || DEFAULT_BASE_FOLDER_PATH;
+      const cleaned = trimText(val).replace(/[\\/]+$/, "") || DEFAULT_BASE_FOLDER_PATH;
       localStorage.setItem(BASE_FOLDER_KEY, cleaned);
       return cleaned;
     }
@@ -1547,7 +1562,7 @@
         if (id === "fDate") syncFolderPreviewIfAuto();
       });
       el.addEventListener("blur", (e) => {
-        const trimmed = e.target.value.trim();
+        const trimmed = trimText(e.target.value);
         if (!trimmed) {
           if (id === "fDate") {
             e.target.value = getLocalTodayStr();
@@ -1641,10 +1656,10 @@
       return num.toLocaleString("ko-KR");
     }
     function sanitizeFolderName(str) {
-      return String(str || "").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
+      return trimText(String(str || "").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " "));
     }
     function normalizeFolderPart(val) {
-      const trimmed = String(val || "").trim();
+      const trimmed = trimText(val);
       if (!trimmed || /^[-ㅡ—–·/]+$|^(없음|해당없음|n\/a|na|none)$/i.test(trimmed)) {
         return "";
       }
@@ -1663,21 +1678,21 @@
       return parts.join(" - ");
     }
     function extractFolderName(pathOrName) {
-      const trimmed = String(pathOrName || "").trim().replace(/[\\/]+$/, "");
+      const trimmed = trimText(pathOrName).replace(/[\\/]+$/, "");
       if (!trimmed) return "";
       const parts = trimmed.split(/[\\/]/);
       return parts[parts.length - 1] || trimmed;
     }
     function isAbsolutePath(p) { return /^[a-zA-Z]:[\\/]/.test(p) || p.startsWith("\\\\"); }
     function buildFullPathFromFolderName(folderNameOrPath) {
-      const trimmed = String(folderNameOrPath || "").trim();
+      const trimmed = trimText(folderNameOrPath);
       if (!trimmed) return baseFolderPath;
       if (isAbsolutePath(trimmed)) return trimmed;
       const cleanName = extractFolderName(trimmed);
       return cleanName ? `${baseFolderPath}\\${cleanName}` : baseFolderPath;
     }
     function resolveItemFullPath(item) {
-      const saved = (item?.folder || "").trim();
+      const saved = trimText(item?.folder || "");
       if (saved && isAbsolutePath(saved)) return saved;
       const cleanName = extractFolderName(saved);
       return cleanName ? `${baseFolderPath}\\${cleanName}` : baseFolderPath;
@@ -1718,7 +1733,7 @@
       return `${amtStr} (${item.amountStatus || "확정"}${reason})`;
     }
     function sanitizeFileName(name, fallback) {
-      const cleaned = (name || "").trim().replace(/[\\/:*?"<>|]/g, "_");
+      const cleaned = trimText(name).replace(/[\\/:*?"<>|]/g, "_");
       return cleaned || fallback;
     }
     function toast(msg) {
@@ -1836,7 +1851,7 @@
     function getMemberNamesForFilter() {
       const names = new Set([
         ...Object.values(EMAIL_TO_AUTHOR),
-        ...items.map(i => (i.author || "").trim()).filter(Boolean)
+        ...items.map(i => trimText(i.author)).filter(Boolean)
       ]);
       return Array.from(names).sort((a, b) => a.localeCompare(b, "ko"));
     }
@@ -2216,7 +2231,7 @@
       cancelBtn.style.display = modalEditingIndex !== null ? "inline-block" : "none";
       addBtn.textContent = modalEditingIndex !== null ? "수정 반영" : "추가";
       const logs = getActiveModalLogs();
-      const title = document.getElementById("fTitle").value.trim() || "신규 업무";
+      const title = trimText(document.getElementById("fTitle").value) || "신규 업무";
       const isSavedItem = Boolean(document.getElementById("editId").value);
       document.getElementById("logModalSub").textContent =
         `대상 업무: ${title} (${logs.length}건) · ${isSavedItem ? "RTDB 즉시 반영" : "업무 저장 시 함께 확정"}`;
@@ -2274,11 +2289,11 @@
     document.getElementById("btnOpenLogModal").addEventListener("click", openLogModal);
     document.getElementById("btnCloseLogModalFooter").addEventListener("click", closeLogModal);
     document.getElementById("btnAddOrUpdateModalLog").addEventListener("click", async () => {
-      const dateRaw = document.getElementById("mLogDate").value.trim() || getLocalTodayStr();
+      const dateRaw = trimText(document.getElementById("mLogDate").value) || getLocalTodayStr();
       const date = parseValidDateStr(dateRaw);
       if (!date) { toast("메모 날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)"); document.getElementById("mLogDate").focus(); return; }
       document.getElementById("mLogDate").value = date;
-      const text = document.getElementById("mLogText").value.trim();
+      const text = trimText(document.getElementById("mLogText").value);
       if (!text) { toast("메모 내용을 입력해 주세요."); document.getElementById("mLogText").focus(); return; }
       const nextLogs = structuredClone(getActiveModalLogs());
       const wasEdit = modalEditingIndex !== null && Boolean(nextLogs[modalEditingIndex]);
@@ -2303,42 +2318,80 @@
       document.getElementById("btnAddOrUpdateModalLog").click();
     });
 
-    // 정보 입력 폼: Enter -> 다음 항목 이동(textarea는 Shift+Enter 줄바꿈, 버튼은 마우스 전용)
+    // 정보 입력 폼: Enter·Tab 이동 제어 (fFolder/fFileName 건너뛰기, fReview Tab 머무름·Shift+Tab 역이동, 버튼 마우스 전용)
     const itemForm = document.getElementById("itemForm");
+    const SKIP_KEYBOARD_IDS = new Set(["fFolder", "fFileName"]);
+
     function getFormTabStops() {
       const selector = "input:not([type='hidden']):not([disabled]), select:not([disabled]), textarea:not([disabled])";
-      return Array.from(itemForm.querySelectorAll(selector)).filter(el => el.offsetParent !== null);
+      return Array.from(itemForm.querySelectorAll(selector)).filter(el => {
+        if (el.offsetParent === null) return false;
+        if (SKIP_KEYBOARD_IDS.has(el.id)) return false;
+        return true;
+      });
     }
-    itemForm.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
-      if (isImeComposing(e)) return;
 
+    function moveFormFocus(fromEl, direction) {
+      const stops = getFormTabStops();
+      const idx = stops.indexOf(fromEl);
+      if (idx < 0) return false;
+      const nextIdx = idx + direction;
+      if (nextIdx >= 0 && nextIdx < stops.length) {
+        stops[nextIdx].focus();
+        return true;
+      }
+      return false;
+    }
+
+    itemForm.addEventListener("keydown", (e) => {
+      if (isImeComposing(e)) return;
       const target = e.target;
       if (!target) return;
 
-      // 버튼은 Enter로 눌리지 않게 차단 (마우스 클릭 전용)
-      if (target.closest("button")) {
-        e.preventDefault();
+      // fReview 특수 키 규칙: Enter/Shift+Enter 줄바꿈, Tab 머무름, Shift+Tab 역이동
+      if (target.id === "fReview") {
+        if (e.key === "Tab") {
+          e.preventDefault();
+          if (e.shiftKey) {
+            moveFormFocus(target, -1);
+          }
+          return;
+        }
+        if (e.key === "Enter") {
+          return;
+        }
+      }
+
+      // Tab / Shift+Tab: fFolder, fFileName 건너뛰기
+      if (e.key === "Tab" && !target.closest("button")) {
+        const dir = e.shiftKey ? -1 : 1;
+        const stops = getFormTabStops();
+        const curIdx = stops.indexOf(target);
+        if (curIdx >= 0) {
+          const nextIdx = curIdx + dir;
+          if (nextIdx >= 0 && nextIdx < stops.length) {
+            const nextEl = stops[nextIdx];
+            if (nextEl.id === "fReview" || SKIP_KEYBOARD_IDS.has(target.dataset.prevSkip || "")) {
+              e.preventDefault();
+              nextEl.focus();
+            }
+          }
+        }
         return;
       }
 
-      // textarea에서는 Shift+Enter만 줄바꿈 허용, 일반 Enter는 다음 항목으로 이동
-      if (target.tagName === "TEXTAREA") {
-        if (e.shiftKey) return;
+      // Enter: 버튼은 마우스 전용 차단, 나머지는 다음 항목 이동
+      if (e.key === "Enter") {
+        if (target.closest("button")) {
+          e.preventDefault();
+          return;
+        }
         e.preventDefault();
-      } else {
-        e.preventDefault();
-      }
-
-      if (target.classList?.contains("date-text-input") && target.value.trim()) {
-        const valid = parseValidDateStr(target.value);
-        if (valid) target.value = valid;
-      }
-
-      const stops = getFormTabStops();
-      const idx = stops.indexOf(target);
-      if (idx >= 0 && idx < stops.length - 1) {
-        stops[idx + 1].focus();
+        if (target.classList?.contains("date-text-input") && trimText(target.value)) {
+          const valid = parseValidDateStr(target.value);
+          if (valid) target.value = valid;
+        }
+        moveFormFocus(target, 1);
       }
     });
 
@@ -2414,7 +2467,7 @@
       const id = existingId || `item-${Date.now()}`;
       const existing = items.find(i => i.id === id);
       const parsedAmount = parseAmountInput(document.getElementById("fAmount").value);
-      const folderInput = document.getElementById("fFolder").value.trim();
+      const folderInput = trimText(document.getElementById("fFolder").value);
       const folderNameOnly = extractFolderName(folderInput);
       let finalFolderPath = "";
       if (folderNameOnly) {
@@ -2424,27 +2477,27 @@
         else finalFolderPath = buildFullPathFromFolderName(folderNameOnly);
       }
       const dateVal = parseValidDateStr(document.getElementById("fDate").value) || getLocalTodayStr();
-      const dueRaw = document.getElementById("fDueDate").value.trim();
+      const dueRaw = trimText(document.getElementById("fDueDate").value);
       const dueVal = dueRaw ? (parseValidDateStr(dueRaw) || dueRaw) : "";
       const nowIso = new Date().toISOString();
       return {
         id,
-        title: document.getElementById("fTitle").value.trim(),
-        author: document.getElementById("fAuthor").value.trim() || currentAuthor,
+        title: trimText(document.getElementById("fTitle").value),
+        author: trimText(document.getElementById("fAuthor").value) || currentAuthor,
         category: document.getElementById("fCategory").value,
         date: dateVal,
         dueDate: dueVal,
-        vendor: document.getElementById("fVendor").value.trim(),
-        system: document.getElementById("fSystem").value.trim(),
-        salesRep: document.getElementById("fSalesRep").value.trim(),
+        vendor: trimText(document.getElementById("fVendor").value),
+        system: trimText(document.getElementById("fSystem").value),
+        salesRep: trimText(document.getElementById("fSalesRep").value),
         amount: parsedAmount,
         amountStatus: document.getElementById("fAmountStatus").value,
-        amountReason: document.getElementById("fAmountReason").value.trim(),
+        amountReason: trimText(document.getElementById("fAmountReason").value),
         status: document.getElementById("fStatus").value,
         progress: Number(document.getElementById("fProgress").value || 0),
         folder: finalFolderPath,
-        fileName: document.getElementById("fFileName").value.trim(),
-        review: document.getElementById("fReview").value.trim(),
+        fileName: trimText(document.getElementById("fFileName").value),
+        review: normalizeReviewText(document.getElementById("fReview").value),
         logs: structuredClone(formLogs),
         createdBy: existing?.createdBy || currentUser?.email || "",
         createdAt: existing?.createdAt || nowIso,
@@ -2455,11 +2508,11 @@
 
     async function saveCurrentForm(selectAfterSaveId) {
       if (!currentUser) return false;
-      const title = document.getElementById("fTitle").value.trim();
+      const title = trimText(document.getElementById("fTitle").value);
       if (!title) { toast("업무명을 입력한 뒤 저장해 주세요."); document.getElementById("fTitle").focus(); return false; }
       const dateValid = parseValidDateStr(document.getElementById("fDate").value);
       if (!dateValid) { toast("시작일 형식을 확인해 주세요. (YYYY-MM-DD)"); document.getElementById("fDate").focus(); return false; }
-      const dueRaw = document.getElementById("fDueDate").value.trim();
+      const dueRaw = trimText(document.getElementById("fDueDate").value);
       if (dueRaw && !parseValidDateStr(dueRaw)) { toast("완료 예정일 형식을 확인해 주세요. (YYYY-MM-DD)"); document.getElementById("fDueDate").focus(); return false; }
 
       const prevId = document.getElementById("editId").value;
@@ -2543,7 +2596,7 @@
       const c = document.getElementById("filterCategory").value;
       const s = document.getElementById("filterStatus").value;
       const pm = document.getElementById("filterAuthor")?.value || "ALL";
-      const kw = document.getElementById("filterKeyword").value.trim().toLowerCase();
+      const kw = trimText(document.getElementById("filterKeyword").value).toLowerCase();
       const includeLogs = document.getElementById("filterIncludeLogs").checked;
       return items.filter(i => {
         if (y !== "ALL" && getYear(i.date) !== y) return false;
@@ -2609,7 +2662,7 @@
               <button type="button" class="mini" onclick="copyCardFullPath(event, '${escapeHtml(item.id)}')" ${item.folder ? "" : "disabled"}>폴더 경로 복사</button>
               <button type="button" class="mini" onclick="copyCardFileName(event, '${escapeHtml(item.id)}')" ${item.fileName ? "" : "disabled"}>파일명 복사</button>
             </div>
-            <p style="margin:5px 0; font-size:12.5px;">${escapeHtml(item.review || "")}</p>
+            <p style="margin:5px 0; font-size:12.5px; white-space:pre-line;">${escapeHtml(item.review || "")}</p>
             <div class="logs" data-log-box="1">
               <ul>${logs.map(l => `<li title="[${escapeHtml(l.date)}] ${escapeHtml(l.text)}"><strong>[${escapeHtml(l.date)}]</strong> ${escapeHtml(l.text)}</li>`).join("")}</ul>
             </div>
@@ -2762,7 +2815,7 @@
       if (folderName) await copyToClipboard(folderName, `폴더명 복사됨: ${folderName}`);
     });
     document.getElementById("btnCopyFormFileName").addEventListener("click", async () => {
-      const fileName = document.getElementById("fFileName").value.trim();
+      const fileName = trimText(document.getElementById("fFileName").value);
       if (fileName) await copyToClipboard(fileName, `파일명 복사됨: ${fileName}`);
     });
     document.getElementById("btnCancelForm").addEventListener("click", () => {
@@ -2802,7 +2855,7 @@
       const scoped = items.filter(i => getYear(i.date) === year && (period === "YEAR" || getQuarter(i.date) === period));
       const periodLabel = period === "YEAR" ? `${year}년 연간 전체` : `${year}년 ${period}`;
       const fileInput = document.getElementById("reportFileName");
-      if (!fileInput.value.trim()) fileInput.value = `유도_솔루션개발팀_보고서_${year}_${period}`;
+      if (!trimText(fileInput.value)) fileInput.value = `유도_솔루션개발팀_보고서_${year}_${period}`;
       document.getElementById("printMeta").textContent = `대상 기간: ${periodLabel} · 출력일: ${new Date().toLocaleDateString("ko-KR")}`;
       const planText = plans[year] || "";
       document.getElementById("nextYearPlan").value = planText;
@@ -2832,7 +2885,7 @@
         });
         lines.push("");
       });
-      if (planText.trim()) lines.push(`[차년도 계획 (${Number(year) + 1}년)]`, planText.trim());
+      if (trimText(planText)) lines.push(`[차년도 계획 (${Number(year) + 1}년)]`, trimText(planText));
       document.getElementById("pptDraft").textContent = lines.join("\n");
     }
 
@@ -2847,7 +2900,7 @@
     document.getElementById("btnSavePlan").addEventListener("click", async () => {
       if (!currentUser) return;
       const year = document.getElementById("repYear").value || subscribedYear;
-      const text = document.getElementById("nextYearPlan").value;
+      const text = normalizeReviewText(document.getElementById("nextYearPlan").value);
       await set(ref(db, `${BASE_PATH}/years/${year}/plans`), {
         text,
         updatedBy: currentUser.email,
@@ -2917,7 +2970,7 @@
     // 로그인 / 로그아웃 / 재설정
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const email = trimText(document.getElementById("loginEmail").value).toLowerCase();
       const pw = document.getElementById("loginPassword").value;
       const msgEl = document.getElementById("authMsg");
       msgEl.className = "auth-msg";
@@ -2931,7 +2984,7 @@
     });
 
     document.getElementById("btnResetPasswordEmail").addEventListener("click", async () => {
-      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const email = trimText(document.getElementById("loginEmail").value).toLowerCase();
       const msgEl = document.getElementById("authMsg");
       if (!email) { msgEl.className = "auth-msg err"; msgEl.textContent = "재설정 메일을 받을 이메일을 입력하세요."; return; }
       try {
