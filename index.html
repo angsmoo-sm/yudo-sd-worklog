@@ -265,6 +265,139 @@
     }
     textarea { resize: vertical; min-height: 44px; max-height: 300px; }
 
+    /* 커스텀 날짜 입력 + 팝오버 달력 */
+    .date-picker-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+    .date-picker-wrap input.date-text-input {
+      padding-right: 32px;
+      font-variant-numeric: tabular-nums;
+    }
+    .date-picker-btn {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .date-picker-btn:hover {
+      background: var(--surface-tint);
+      color: var(--accent);
+    }
+
+    .cal-popover {
+      position: fixed;
+      z-index: 80;
+      width: 286px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+      padding: 10px;
+      display: none;
+      user-select: none;
+    }
+    .cal-popover.open { display: block; }
+    .cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .cal-nav-group { display: flex; gap: 4px; }
+    .cal-nav-btn {
+      padding: 3px 7px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .cal-nav-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: #bfdbfe; }
+    .cal-selectors { display: flex; gap: 4px; align-items: center; }
+    .cal-selectors select {
+      width: auto;
+      padding: 3px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 6px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      text-align: center;
+    }
+    .cal-dow {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+    .cal-dow.sun { color: #dc2626; }
+    .cal-dow.sat { color: #2563eb; }
+    .cal-day {
+      height: 30px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cal-day:hover { background: var(--accent-soft); color: var(--accent); }
+    .cal-day.muted { color: #94a3b8; font-weight: 500; }
+    .cal-day.sun:not(.muted):not(.selected) { color: #dc2626; }
+    .cal-day.sat:not(.muted):not(.selected) { color: #2563eb; }
+    .cal-day.in-range { background: #eff6ff; border-radius: 0; }
+    .cal-day.today { box-shadow: inset 0 0 0 1.5px var(--accent-2); }
+    .cal-day.selected {
+      background: var(--accent);
+      color: #fff !important;
+      font-weight: 700;
+      border-radius: 7px;
+    }
+    .cal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid var(--line-soft);
+    }
+    .cal-foot-btn {
+      padding: 3px 8px;
+      font-size: 11.5px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+    .cal-foot-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
     button {
       font-family: inherit;
       font-size: 12.5px;
@@ -513,7 +646,7 @@
     }
     .actions-left, .actions-right { display: flex; align-items: center; gap: 6px; }
 
-    /* Modal dialogs (진행 메모 / 기본 경로 / 비밀번호) */
+    /* Modal dialogs */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -615,7 +748,7 @@
     .toast.show { opacity: 1; transform: translateY(0); }
 
     @media print {
-      header, .toolbar, .tabs, .no-print, .toast, .modal-backdrop, #authGate { display: none !important; }
+      header, .toolbar, .tabs, .no-print, .toast, .modal-backdrop, .cal-popover, #authGate { display: none !important; }
       body { background: #fff; }
       main { max-width: 100%; padding: 0; }
       .panel { display: none !important; }
@@ -762,11 +895,17 @@
                     </div>
                     <div class="field">
                       <label for="fDate">시작일 *</label>
-                      <input id="fDate" type="date" required />
+                      <div class="date-picker-wrap">
+                        <input id="fDate" class="date-text-input" type="text" inputmode="numeric" required placeholder="YYYY-MM-DD" maxlength="10" />
+                        <button type="button" class="date-picker-btn" data-date-target="fDate" title="달력 열기" aria-label="시작일 달력 열기">📅</button>
+                      </div>
                     </div>
                     <div class="field">
                       <label for="fDueDate">완료 예정일</label>
-                      <input id="fDueDate" type="date" />
+                      <div class="date-picker-wrap">
+                        <input id="fDueDate" class="date-text-input" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10" />
+                        <button type="button" class="date-picker-btn" data-date-target="fDueDate" title="달력 열기" aria-label="완료 예정일 달력 열기">📅</button>
+                      </div>
                     </div>
                   </div>
                   <div class="row-3">
@@ -849,7 +988,7 @@
                     <input id="fFileName" placeholder="예: YCtrl_v4_검토서_Rev2.pptx" />
                   </div>
                   <div class="field">
-                    <label for="fReview">검토 내용 / 요약</label>
+                    <label for="fReview">검토 내용 / 요약 (줄바꿈: Shift+Enter)</label>
                     <textarea id="fReview" placeholder="핵심 검토 사항, 테스트 결과, 원인 분석 및 개선방안"></textarea>
                   </div>
                   <div class="field">
@@ -938,6 +1077,39 @@
     </main>
   </div>
 
+  <!-- 커스텀 달력 팝오버 -->
+  <div class="cal-popover" id="calPopover" role="dialog" aria-label="날짜 선택 달력">
+    <div class="cal-head">
+      <div class="cal-nav-group">
+        <button type="button" class="cal-nav-btn" id="calPrevMonth" title="이전 달">‹</button>
+      </div>
+      <div class="cal-selectors">
+        <select id="calYearSelect" aria-label="연도"></select>
+        <select id="calMonthSelect" aria-label="월"></select>
+      </div>
+      <div class="cal-nav-group">
+        <button type="button" class="cal-nav-btn" id="calNextMonth" title="다음 달">›</button>
+      </div>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-dow sun">일</div>
+      <div class="cal-dow">월</div>
+      <div class="cal-dow">화</div>
+      <div class="cal-dow">수</div>
+      <div class="cal-dow">목</div>
+      <div class="cal-dow">금</div>
+      <div class="cal-dow sat">토</div>
+    </div>
+    <div class="cal-grid" id="calDaysGrid"></div>
+    <div class="cal-footer">
+      <button type="button" class="cal-foot-btn" id="calClearBtn">비우기</button>
+      <div style="display:flex; gap:5px;">
+        <button type="button" class="cal-foot-btn" id="calTodayBtn">오늘</button>
+        <button type="button" class="cal-foot-btn primary" id="calCloseBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 날짜별 진행 메모 팝업 -->
   <div class="modal-backdrop" id="logModalBackdrop" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="logModalTitle">
@@ -949,8 +1121,11 @@
       </div>
       <div class="modal-body">
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <input id="mLogDate" type="date" style="width:152px; flex:0 0 152px;" />
-          <input id="mLogText" placeholder="날짜별 진행 메모를 입력하세요" style="flex:1; min-width:200px;" />
+          <div class="date-picker-wrap" style="width:168px; flex:0 0 168px;">
+            <input id="mLogDate" class="date-text-input" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10" />
+            <button type="button" class="date-picker-btn" data-date-target="mLogDate" title="달력 열기" aria-label="메모 날짜 달력 열기">📅</button>
+          </div>
+          <input id="mLogText" placeholder="날짜별 진행 메모를 입력하세요 (Enter로 추가/반영)" style="flex:1; min-width:200px;" />
           <button type="button" class="primary" id="btnAddOrUpdateModalLog">추가</button>
           <button type="button" class="ghost" id="btnCancelModalLogEdit" style="display:none;">수정 취소</button>
         </div>
@@ -1118,6 +1293,10 @@
       period: getQuarter(getLocalTodayStr())
     };
 
+    function isImeComposing(e) {
+      return Boolean(e.isComposing || e.keyCode === 229);
+    }
+
     function normalizeItem(id, val) {
       return {
         id,
@@ -1137,6 +1316,26 @@
       const m = String(d.getMonth() + 1).padStart(2, "0");
       const day = String(d.getDate()).padStart(2, "0");
       return `${y}-${m}-${day}`;
+    }
+
+    function parseValidDateStr(raw) {
+      const s = String(raw || "").trim();
+      const m = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/.exec(s);
+      if (!m) return null;
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+      return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function formatDateTyping(raw) {
+      const digits = String(raw || "").replace(/\D/g, "").slice(0, 8);
+      if (digits.length <= 4) return digits;
+      if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+      return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
     }
 
     function loadBaseFolderPath() {
@@ -1220,6 +1419,197 @@
       }
     });
 
+    /* 경량 커스텀 달력 팝오버 (fDate, fDueDate, mLogDate) */
+    const calPopover = document.getElementById("calPopover");
+    const calYearSelect = document.getElementById("calYearSelect");
+    const calMonthSelect = document.getElementById("calMonthSelect");
+    const calDaysGrid = document.getElementById("calDaysGrid");
+    let calTargetInputId = null;
+    let calViewYear = new Date().getFullYear();
+    let calViewMonth = new Date().getMonth();
+
+    function initCalendarSelectors(centerYear) {
+      const base = centerYear || new Date().getFullYear();
+      calYearSelect.innerHTML = "";
+      for (let y = base - 10; y <= base + 10; y++) {
+        calYearSelect.add(new Option(`${y}년`, String(y)));
+      }
+      calMonthSelect.innerHTML = "";
+      for (let m = 0; m < 12; m++) {
+        calMonthSelect.add(new Option(`${m + 1}월`, String(m)));
+      }
+    }
+
+    function positionCalendarPopover(anchorEl) {
+      const rect = anchorEl.getBoundingClientRect();
+      const popW = 286;
+      const popH = 310;
+      let left = rect.left;
+      if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
+      if (left < 12) left = 12;
+
+      let top = rect.bottom + 6;
+      if (top + popH > window.innerHeight - 12) {
+        top = Math.max(12, rect.top - popH - 6);
+      }
+      calPopover.style.left = `${left}px`;
+      calPopover.style.top = `${top}px`;
+    }
+
+    function renderCalendarDays() {
+      const targetEl = calTargetInputId ? document.getElementById(calTargetInputId) : null;
+      const selectedVal = targetEl ? parseValidDateStr(targetEl.value) : null;
+      const todayVal = getLocalTodayStr();
+
+      const startVal = parseValidDateStr(document.getElementById("fDate").value);
+      const dueVal = parseValidDateStr(document.getElementById("fDueDate").value);
+      const showRange = (calTargetInputId === "fDate" || calTargetInputId === "fDueDate") && startVal && dueVal && startVal <= dueVal;
+
+      if (!Array.from(calYearSelect.options).some(o => Number(o.value) === calViewYear)) {
+        initCalendarSelectors(calViewYear);
+      }
+      calYearSelect.value = String(calViewYear);
+      calMonthSelect.value = String(calViewMonth);
+
+      const firstDow = new Date(calViewYear, calViewMonth, 1).getDay();
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      const daysInPrev = new Date(calViewYear, calViewMonth, 0).getDate();
+
+      const cells = [];
+      for (let i = firstDow - 1; i >= 0; i--) {
+        const d = daysInPrev - i;
+        const pm = calViewMonth === 0 ? 11 : calViewMonth - 1;
+        const py = calViewMonth === 0 ? calViewYear - 1 : calViewYear;
+        const iso = `${py}-${String(pm + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        cells.push({ day: d, iso, muted: true, dow: new Date(py, pm, d).getDay() });
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${calViewYear}-${String(calViewMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        cells.push({ day: d, iso, muted: false, dow: new Date(calViewYear, calViewMonth, d).getDay() });
+      }
+      const trailing = (7 - (cells.length % 7)) % 7;
+      for (let d = 1; d <= trailing; d++) {
+        const nm = calViewMonth === 11 ? 0 : calViewMonth + 1;
+        const ny = calViewMonth === 11 ? calViewYear + 1 : calViewYear;
+        const iso = `${ny}-${String(nm + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        cells.push({ day: d, iso, muted: true, dow: new Date(ny, nm, d).getDay() });
+      }
+
+      calDaysGrid.innerHTML = cells.map(c => {
+        const cls = ["cal-day"];
+        if (c.muted) cls.push("muted");
+        if (c.dow === 0) cls.push("sun");
+        if (c.dow === 6) cls.push("sat");
+        if (c.iso === todayVal) cls.push("today");
+        if (showRange && c.iso >= startVal && c.iso <= dueVal) cls.push("in-range");
+        if (selectedVal && c.iso === selectedVal) cls.push("selected");
+        return `<button type="button" class="${cls.join(" ")}" data-iso="${c.iso}">${c.day}</button>`;
+      }).join("");
+    }
+
+    function openCalendarFor(inputId) {
+      const inputEl = document.getElementById(inputId);
+      if (!inputEl) return;
+      calTargetInputId = inputId;
+      const parsed = parseValidDateStr(inputEl.value) || getLocalTodayStr();
+      const [y, m] = parsed.split("-").map(Number);
+      calViewYear = y;
+      calViewMonth = m - 1;
+      initCalendarSelectors(calViewYear);
+      renderCalendarDays();
+      positionCalendarPopover(inputEl.closest(".date-picker-wrap") || inputEl);
+      calPopover.classList.add("open");
+    }
+
+    function closeCalendarPopover() {
+      calPopover.classList.remove("open");
+      calTargetInputId = null;
+    }
+
+    document.querySelectorAll(".date-picker-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const targetId = btn.dataset.dateTarget;
+        if (calPopover.classList.contains("open") && calTargetInputId === targetId) {
+          closeCalendarPopover();
+        } else {
+          openCalendarFor(targetId);
+        }
+      });
+    });
+
+    ["fDate", "fDueDate", "mLogDate"].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener("input", (e) => {
+        const formatted = formatDateTyping(e.target.value);
+        if (e.target.value !== formatted) e.target.value = formatted;
+        if (id === "fDate") syncFolderPreviewIfAuto();
+      });
+      el.addEventListener("blur", (e) => {
+        const trimmed = e.target.value.trim();
+        if (!trimmed) {
+          if (id === "fDate") {
+            e.target.value = getLocalTodayStr();
+            syncFolderPreviewIfAuto();
+          }
+          return;
+        }
+        const valid = parseValidDateStr(trimmed);
+        if (valid) {
+          e.target.value = valid;
+          if (id === "fDate") syncFolderPreviewIfAuto();
+        } else {
+          toast("날짜 형식이 올바르지 않습니다. (예: 2026-12-24)");
+        }
+      });
+    });
+
+    calYearSelect.addEventListener("change", () => { calViewYear = Number(calYearSelect.value); renderCalendarDays(); });
+    calMonthSelect.addEventListener("change", () => { calViewMonth = Number(calMonthSelect.value); renderCalendarDays(); });
+    document.getElementById("calPrevMonth").addEventListener("click", () => {
+      if (calViewMonth === 0) { calViewMonth = 11; calViewYear -= 1; } else calViewMonth -= 1;
+      renderCalendarDays();
+    });
+    document.getElementById("calNextMonth").addEventListener("click", () => {
+      if (calViewMonth === 11) { calViewMonth = 0; calViewYear += 1; } else calViewMonth += 1;
+      renderCalendarDays();
+    });
+    calDaysGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest(".cal-day");
+      if (!btn || !calTargetInputId) return;
+      const inputEl = document.getElementById(calTargetInputId);
+      inputEl.value = btn.dataset.iso;
+      inputEl.dispatchEvent(new Event("change", { bubbles: true }));
+      if (calTargetInputId === "fDate") syncFolderPreviewIfAuto();
+      closeCalendarPopover();
+      inputEl.focus();
+    });
+    document.getElementById("calTodayBtn").addEventListener("click", () => {
+      if (!calTargetInputId) return;
+      const inputEl = document.getElementById(calTargetInputId);
+      inputEl.value = getLocalTodayStr();
+      if (calTargetInputId === "fDate") syncFolderPreviewIfAuto();
+      closeCalendarPopover();
+      inputEl.focus();
+    });
+    document.getElementById("calClearBtn").addEventListener("click", () => {
+      if (!calTargetInputId) return;
+      const inputEl = document.getElementById(calTargetInputId);
+      inputEl.value = calTargetInputId === "fDate" ? getLocalTodayStr() : "";
+      if (calTargetInputId === "fDate") syncFolderPreviewIfAuto();
+      closeCalendarPopover();
+      inputEl.focus();
+    });
+    document.getElementById("calCloseBtn").addEventListener("click", closeCalendarPopover);
+
+    document.addEventListener("click", (e) => {
+      if (calPopover.classList.contains("open") && !calPopover.contains(e.target) && !e.target.closest(".date-picker-btn")) {
+        closeCalendarPopover();
+      }
+      if (!settingsDropdown.contains(e.target)) closeSettingsDropdown();
+    });
+
     function clampHeight(val, min, max) {
       const n = Number(val);
       if (Number.isNaN(n)) return min;
@@ -1261,7 +1651,7 @@
       return sanitizeFolderName(trimmed);
     }
     function buildFolderNameFromForm() {
-      const dateVal = document.getElementById("fDate").value || getLocalTodayStr();
+      const dateVal = parseValidDateStr(document.getElementById("fDate").value) || getLocalTodayStr();
       const dottedDate = dateVal.replaceAll("-", ".");
       const vendorClean = normalizeFolderPart(document.getElementById("fVendor").value);
       const systemClean = normalizeFolderPart(document.getElementById("fSystem")?.value);
@@ -1297,8 +1687,9 @@
       document.getElementById("fFolder").value = buildFolderNameFromForm();
     }
     function parseDayUtc(dateStr) {
-      const parts = String(dateStr || "").split("-").map(Number);
-      if (parts.length !== 3 || parts.some(n => Number.isNaN(n))) return null;
+      const valid = parseValidDateStr(dateStr);
+      if (!valid) return null;
+      const parts = valid.split("-").map(Number);
       return Date.UTC(parts[0], parts[1] - 1, parts[2]);
     }
     function computeElapsedInfo(item) {
@@ -1400,12 +1791,9 @@
       btnSettingsMenu.setAttribute("aria-expanded", String(nextOpen));
     });
 
-    document.addEventListener("click", (e) => {
-      if (!settingsDropdown.contains(e.target)) closeSettingsDropdown();
-    });
-
     function activateTab(tabName) {
       closeSettingsDropdown();
+      closeCalendarPopover();
       syncNavActiveState(tabName);
       if (tabName === "report") {
         const today = getLocalTodayStr();
@@ -1437,7 +1825,7 @@
       document.body.style.overflow = anyModalOpen ? "hidden" : "";
     }
 
-    /* 듀얼모니터 별도 팝업 창 (window.open) + 차단 시 안내만 + 종료/새로고침/로그아웃 시 자동 닫기 */
+    /* 듀얼모니터 별도 팝업 창 (window.open) */
     function closeMemberPopupWindow() {
       if (memberPopupWin && !memberPopupWin.closed) {
         try { memberPopupWin.close(); } catch {}
@@ -1776,6 +2164,10 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if (calPopover.classList.contains("open")) {
+          closeCalendarPopover();
+          return;
+        }
         const openModal = document.querySelector(".modal-backdrop.open");
         if (openModal) {
           openModal.classList.remove("open");
@@ -1854,6 +2246,7 @@
       document.getElementById("mLogText").focus();
     }
     function closeLogModal() {
+      closeCalendarPopover();
       document.getElementById("logModalBackdrop").classList.remove("open");
       modalEditingIndex = null;
       syncModalBodyScrollLock();
@@ -1881,7 +2274,10 @@
     document.getElementById("btnOpenLogModal").addEventListener("click", openLogModal);
     document.getElementById("btnCloseLogModalFooter").addEventListener("click", closeLogModal);
     document.getElementById("btnAddOrUpdateModalLog").addEventListener("click", async () => {
-      const date = document.getElementById("mLogDate").value || getLocalTodayStr();
+      const dateRaw = document.getElementById("mLogDate").value.trim() || getLocalTodayStr();
+      const date = parseValidDateStr(dateRaw);
+      if (!date) { toast("메모 날짜 형식이 올바르지 않습니다. (YYYY-MM-DD)"); document.getElementById("mLogDate").focus(); return; }
+      document.getElementById("mLogDate").value = date;
       const text = document.getElementById("mLogText").value.trim();
       if (!text) { toast("메모 내용을 입력해 주세요."); document.getElementById("mLogText").focus(); return; }
       const nextLogs = structuredClone(getActiveModalLogs());
@@ -1898,6 +2294,52 @@
       document.getElementById("mLogDate").value = getLocalTodayStr();
       document.getElementById("mLogText").value = "";
       renderModalLogList();
+    });
+
+    // 메모 팝업 mLogText: IME 조합 제외 후 Enter로 추가/수정 반영
+    document.getElementById("mLogText").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || isImeComposing(e)) return;
+      e.preventDefault();
+      document.getElementById("btnAddOrUpdateModalLog").click();
+    });
+
+    // 정보 입력 폼: Enter -> 다음 항목 이동(textarea는 Shift+Enter 줄바꿈, 버튼은 마우스 전용)
+    const itemForm = document.getElementById("itemForm");
+    function getFormTabStops() {
+      const selector = "input:not([type='hidden']):not([disabled]), select:not([disabled]), textarea:not([disabled])";
+      return Array.from(itemForm.querySelectorAll(selector)).filter(el => el.offsetParent !== null);
+    }
+    itemForm.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      if (isImeComposing(e)) return;
+
+      const target = e.target;
+      if (!target) return;
+
+      // 버튼은 Enter로 눌리지 않게 차단 (마우스 클릭 전용)
+      if (target.closest("button")) {
+        e.preventDefault();
+        return;
+      }
+
+      // textarea에서는 Shift+Enter만 줄바꿈 허용, 일반 Enter는 다음 항목으로 이동
+      if (target.tagName === "TEXTAREA") {
+        if (e.shiftKey) return;
+        e.preventDefault();
+      } else {
+        e.preventDefault();
+      }
+
+      if (target.classList?.contains("date-text-input") && target.value.trim()) {
+        const valid = parseValidDateStr(target.value);
+        if (valid) target.value = valid;
+      }
+
+      const stops = getFormTabStops();
+      const idx = stops.indexOf(target);
+      if (idx >= 0 && idx < stops.length - 1) {
+        stops[idx + 1].focus();
+      }
     });
 
     function openBaseFolderModal() {
@@ -1981,14 +2423,17 @@
         else if (existing?.folder && isAbsolutePath(existing.folder) && extractFolderName(existing.folder) === folderNameOnly) finalFolderPath = existing.folder;
         else finalFolderPath = buildFullPathFromFolderName(folderNameOnly);
       }
+      const dateVal = parseValidDateStr(document.getElementById("fDate").value) || getLocalTodayStr();
+      const dueRaw = document.getElementById("fDueDate").value.trim();
+      const dueVal = dueRaw ? (parseValidDateStr(dueRaw) || dueRaw) : "";
       const nowIso = new Date().toISOString();
       return {
         id,
         title: document.getElementById("fTitle").value.trim(),
         author: document.getElementById("fAuthor").value.trim() || currentAuthor,
         category: document.getElementById("fCategory").value,
-        date: document.getElementById("fDate").value,
-        dueDate: document.getElementById("fDueDate").value || "",
+        date: dateVal,
+        dueDate: dueVal,
         vendor: document.getElementById("fVendor").value.trim(),
         system: document.getElementById("fSystem").value.trim(),
         salesRep: document.getElementById("fSalesRep").value.trim(),
@@ -2012,6 +2457,11 @@
       if (!currentUser) return false;
       const title = document.getElementById("fTitle").value.trim();
       if (!title) { toast("업무명을 입력한 뒤 저장해 주세요."); document.getElementById("fTitle").focus(); return false; }
+      const dateValid = parseValidDateStr(document.getElementById("fDate").value);
+      if (!dateValid) { toast("시작일 형식을 확인해 주세요. (YYYY-MM-DD)"); document.getElementById("fDate").focus(); return false; }
+      const dueRaw = document.getElementById("fDueDate").value.trim();
+      if (dueRaw && !parseValidDateStr(dueRaw)) { toast("완료 예정일 형식을 확인해 주세요. (YYYY-MM-DD)"); document.getElementById("fDueDate").focus(); return false; }
+
       const prevId = document.getElementById("editId").value;
       const next = collectFormItem(prevId || null);
       const targetYear = getYear(next.date);
@@ -2262,7 +2712,7 @@
       formLogs = [];
       delete uiHeights["__new__"];
       saveUiHeights();
-      document.getElementById("itemForm").reset();
+      itemForm.reset();
       document.getElementById("editId").value = "";
       document.getElementById("fAuthor").value = currentAuthor;
       document.getElementById("fDate").value = getLocalTodayStr();
@@ -2293,7 +2743,7 @@
       if (e.target.value !== formatted) e.target.value = formatted;
     });
     document.getElementById("fFolder").addEventListener("input", () => { isFolderManualLocked = true; });
-    ["fDate", "fVendor", "fSystem", "fTitle"].forEach(id => {
+    ["fVendor", "fSystem", "fTitle"].forEach(id => {
       document.getElementById(id).addEventListener("input", syncFolderPreviewIfAuto);
       document.getElementById(id).addEventListener("change", syncFolderPreviewIfAuto);
     });
@@ -2319,7 +2769,7 @@
       if (snapshotBeforeEdit) { fillForm(snapshotBeforeEdit); toast("수정 내용을 취소했습니다."); }
       else { resetFormDirectly(); toast("입력 내용을 취소했습니다."); }
     });
-    document.getElementById("itemForm").addEventListener("submit", e => { e.preventDefault(); saveCurrentForm(null); });
+    itemForm.addEventListener("submit", e => { e.preventDefault(); saveCurrentForm(null); });
     document.getElementById("btnDeleteItem").addEventListener("click", async () => {
       const id = document.getElementById("editId").value;
       if (!id || !currentUser || !confirm("이 업무 항목을 삭제할까요?")) return;
