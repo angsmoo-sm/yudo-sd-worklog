@@ -1480,9 +1480,10 @@
     th, td { border: 1px solid var(--line); padding: 6px 9px; vertical-align: middle; }
     thead th { background: var(--surface-tint); font-weight: 700; text-align: center; position: sticky; top: 0; z-index: 2; }
     td.name-cell { width: 92px; text-align: center; font-weight: 800; background: var(--surface-2); }
-    td.summary-cell { width: 118px; background: #fcfcfd; }
+    td.summary-cell { width: 126px; text-align: center; background: #fcfcfd; }
     td.group-cell { width: 78px; text-align: center; font-weight: 700; background: #f8fafc; white-space: nowrap; }
-    .summary-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .summary-stack { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .summary-stack .badge { min-width: 72px; text-align: center; padding: 3px 10px; }
     tr.task-row { cursor: pointer; }
     tr.task-row:hover td.title-cell, tr.task-row:hover td.graph-cell { background: var(--accent-soft); }
     .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
@@ -1530,7 +1531,7 @@
         <thead>
           <tr>
             <th style="width:92px;">인원</th>
-            <th style="width:118px;">현황 요약</th>
+            <th style="width:126px;">현황 요약</th>
             <th style="width:78px;">구분</th>
             <th>업무 리스트</th>
             <th style="width:290px;">현황</th>
