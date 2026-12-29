@@ -495,46 +495,46 @@
       min-height: 0;
     }
     .form-card .card-header { margin-bottom: 10px; }
-    .form-card h2 { margin: 0; font-size: 16px; line-height: 1.25; }
+    .form-card h2 { margin: 0; font-size: 15.5px; line-height: 1.2; }
     .form-card input,
     .form-card select,
     .form-card textarea {
-      font-size: 14px;
-      line-height: 1.45;
-      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.32;
+      padding: 6px 9px;
     }
     .form-card label {
-      font-size: 13px;
-      line-height: 1.35;
+      font-size: 12px;
+      line-height: 1.22;
       color: #1e293b;
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
     .form-card .form-section {
-      padding: 12px 14px;
-      margin-bottom: 12px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
     }
-    .form-card .form-section-title { font-size: 13px; line-height: 1.3; }
-    .form-card .form-stack { gap: 10px; }
-    .form-card .row-2, .form-card .row-3, .form-card .row-4 { gap: 10px; }
+    .form-card .form-section-title { font-size: 12px; line-height: 1.2; }
+    .form-card .form-stack { gap: 7px; }
+    .form-card .row-2, .form-card .row-3, .form-card .row-4 { gap: 7px; }
     .form-card .review-grow-field {
       display: flex;
       flex-direction: column;
     }
     .form-card #fReview {
-      min-height: 96px;
+      min-height: 76px;
       max-height: 336px;
       resize: vertical;
     }
     .form-card .memo-popup-bar {
-      padding: 8px 12px;
-      font-size: 12.5px;
+      padding: 6px 10px;
+      font-size: 12px;
     }
     .form-card .form-actions {
-      margin-top: 12px;
-      padding-top: 10px;
+      margin-top: 8px;
+      padding-top: 8px;
     }
-    .form-card button.mini { font-size: 12px; padding: 3px 9px; }
+    .form-card button.mini { font-size: 11.5px; padding: 2px 8px; }
 
     @media (max-width: 1040px) {
       .grid-2 { grid-template-columns: 1fr; }
@@ -1074,24 +1074,22 @@
                   <button type="button" class="mini amber" id="btnOpenBaseFolderModal">기본 경로 변경</button>
                 </div>
                 <div class="form-stack">
-                  <div class="row-2">
-                    <div class="field">
-                      <div class="field-label-row">
-                        <label for="fFolder">폴더명 / 경로</label>
-                        <div class="folder-btn-row">
-                          <button type="button" class="mini" id="btnCopyFormFullPath">경로 복사</button>
-                          <button type="button" class="mini" id="btnCopyFormFolderName">폴더명 복사</button>
-                        </div>
+                  <div class="field">
+                    <div class="field-label-row">
+                      <label for="fFolder">폴더명 / 경로</label>
+                      <div class="folder-btn-row">
+                        <button type="button" class="mini" id="btnCopyFormFullPath">경로 복사</button>
+                        <button type="button" class="mini" id="btnCopyFormFolderName">폴더명 복사</button>
                       </div>
-                      <input id="fFolder" tabindex="-1" placeholder="예: 2026.12.24 - 진성산업 - SAS 45 HIGH Gate 개선 검토" />
                     </div>
-                    <div class="field">
-                      <div class="field-label-row">
-                        <label for="fFileName">파일명</label>
-                        <button type="button" class="mini" id="btnCopyFormFileName">파일명 복사</button>
-                      </div>
-                      <input id="fFileName" tabindex="-1" placeholder="예: YCtrl_v4_검토서_Rev2.pptx" />
+                    <input id="fFolder" tabindex="-1" placeholder="예: 2026.12.24 - 진성산업 - SAS 42 High Gate 개선 검토" />
+                  </div>
+                  <div class="field">
+                    <div class="field-label-row">
+                      <label for="fFileName">파일명</label>
+                      <button type="button" class="mini" id="btnCopyFormFileName">파일명 복사</button>
                     </div>
+                    <input id="fFileName" tabindex="-1" placeholder="예: SAS 42 High Gate 원인 분석 및 개선 방안.pptx" />
                   </div>
                   <div class="field review-grow-field">
                     <label for="fReview">검토 내용 / 요약</label>
@@ -1892,7 +1890,7 @@
     function applyItemReviewHeight(itemId) {
       const reviewEl = document.getElementById("fReview");
       const saved = itemId ? uiHeights[itemId] : null;
-      const reviewH = saved?.reviewHeight ? clampHeight(saved.reviewHeight, 96, 336) : DEFAULT_REVIEW_HEIGHT;
+      const reviewH = saved?.reviewHeight ? clampHeight(saved.reviewHeight, 76, 336) : DEFAULT_REVIEW_HEIGHT;
       isApplyingHeights = true;
       reviewEl.style.height = `${reviewH}px`;
       requestAnimationFrame(() => { isApplyingHeights = false; });
@@ -3387,7 +3385,7 @@
     if (typeof ResizeObserver !== "undefined") {
       const ro = new ResizeObserver(() => {
         if (isApplyingHeights) return;
-        const h = clampHeight(reviewTextarea.offsetHeight, 96, 336);
+        const h = clampHeight(reviewTextarea.offsetHeight, 76, 336);
         const targetId = document.getElementById("editId").value || "__new__";
         uiHeights[targetId] = { ...(uiHeights[targetId] || {}), reviewHeight: h };
         saveUiHeights();
