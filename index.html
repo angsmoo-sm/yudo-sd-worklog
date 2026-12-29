@@ -2127,18 +2127,21 @@
       const { year, adjLabel, period, members, items } = latestPayload;
       const yearSel = document.getElementById("yearSel");
       const periodSel = document.getElementById("periodSel");
-      const nowY = new Date().getFullYear();
+      const now = new Date();
+      const nowY = now.getFullYear();
+      const nowM = now.getMonth() + 1;
+      const baseYears = ["2026", "2027"];
+      if (nowY > 2027 || (nowY === 2027 && nowM >= 7)) {
+        baseYears.push("2028");
+      }
       const payloadYears = Array.isArray(latestPayload.years) ? latestPayload.years : [];
       const singleYears = Array.from(new Set([
-        "2026",
-        "2027",
-        String(nowY),
-        String(nowY + 1),
+        ...baseYears,
         ...payloadYears,
         year
       ]))
-        .filter(y => /^\d{4}$/.test(String(y)) && Number(y) >= 2026)
         .map(String)
+        .filter(y => /^\d{4}$/.test(y) && Number(y) >= 2026)
         .sort()
         .reverse();
       const opts = [
@@ -2283,13 +2286,16 @@
         };
       });
       const today = getLocalTodayStr();
+      const nowMonth = new Date().getMonth() + 1;
+      const baseYears = ["2026", "2027"];
+      if (nowYear > 2027 || (nowYear === 2027 && nowMonth >= 7)) {
+        baseYears.push("2028");
+      }
       const availableYears = Array.from(new Set([
-        "2026",
-        "2027",
-        String(nowYear),
-        String(nowYear + 1),
+        ...baseYears,
         ...subscribedYears,
-        ...items.map(i => getYear(i.date))
+        ...items.map(i => getYear(i.date)),
+        year
       ]))
         .filter(y => /^\d{4}$/.test(String(y)) && Number(y) >= MIN_ALLOWED_YEAR)
         .map(String)
@@ -2318,7 +2324,10 @@
     }
 
     function openMemberPopupWindow() {
-      memberPopupState = { year: FILTER_MODE_ADJ_3Y, period: "ALL" };
+      const mainY = document.getElementById("filterYear")?.value || FILTER_MODE_ADJ_3Y;
+      const isMulti = mainY === FILTER_MODE_ADJ_3Y || mainY === "ALL";
+      const mainQ = isMulti ? "ALL" : (document.getElementById("filterQuarter")?.value || "ALL");
+      memberPopupState = { year: mainY, period: mainQ };
 
       if (memberPopupWin && !memberPopupWin.closed) {
         memberPopupWin.focus();
@@ -2359,24 +2368,12 @@
         const nextYear = String(e.data.year || FILTER_MODE_ADJ_3Y);
         const isMulti = nextYear === FILTER_MODE_ADJ_3Y || nextYear === "ALL";
         const nextPeriod = isMulti ? "ALL" : String(e.data.period || "ALL");
-        memberPopupState = {
-          year: nextYear,
-          period: nextPeriod
-        };
-        const filterYearEl = document.getElementById("filterYear");
-        const filterQuarterEl = document.getElementById("filterQuarter");
-        if (filterYearEl && Array.from(filterYearEl.options).some(o => o.value === nextYear)) {
-          filterYearEl.value = nextYear;
-          syncQuarterFilterState();
-          if (!isMulti && filterQuarterEl && !filterQuarterEl.disabled) {
-            filterQuarterEl.value = nextPeriod;
-          }
-          renderList();
+        isSyncingFromPopup = true;
+        try {
+          await syncPeriodBothWays(nextYear, nextPeriod, "popup");
+        } finally {
+          isSyncingFromPopup = false;
         }
-        if (needsSubscriptionForPopupYear(nextYear)) {
-          await attachYearSubscriptions(nextYear);
-        }
-        pushMemberPopupState();
         return;
       }
       if (e.data.type === "SELECT_ITEM") {
@@ -3128,12 +3125,55 @@
       document.getElementById(id).addEventListener("input", renderList);
       document.getElementById(id).addEventListener("change", renderList);
     });
-    document.getElementById("filterYear").addEventListener("change", async () => {
-      syncQuarterFilterState();
-      renderList();
-      if (currentUser) {
-        await attachYearSubscriptions(document.getElementById("filterYear").value);
+    let isSyncingFromPopup = false;
+
+    async function syncPeriodBothWays(nextYear, nextPeriod, source) {
+      const yearVal = String(nextYear || FILTER_MODE_ADJ_3Y);
+      const isMulti = yearVal === FILTER_MODE_ADJ_3Y || yearVal === "ALL";
+      const periodVal = isMulti ? "ALL" : String(nextPeriod || "ALL");
+
+      const prevStateYear = memberPopupState.year;
+      const prevStatePeriod = memberPopupState.period;
+      memberPopupState = { year: yearVal, period: periodVal };
+
+      const filterYearEl = document.getElementById("filterYear");
+      const filterQuarterEl = document.getElementById("filterQuarter");
+      const yearChangedOnMain = filterYearEl && filterYearEl.value !== yearVal;
+      if (filterYearEl && Array.from(filterYearEl.options).some(o => o.value === yearVal)) {
+        filterYearEl.value = yearVal;
+        syncQuarterFilterState();
+        if (!isMulti && filterQuarterEl && !filterQuarterEl.disabled) {
+          filterQuarterEl.value = periodVal;
+        }
       }
+
+      const stateChanged = prevStateYear !== yearVal || prevStatePeriod !== periodVal || yearChangedOnMain;
+      renderList();
+
+      if (currentUser && (yearChangedOnMain || needsSubscriptionForPopupYear(yearVal))) {
+        await attachYearSubscriptions(yearVal);
+      } else if (stateChanged || source === "popup") {
+        pushMemberPopupState();
+      }
+    }
+
+    document.getElementById("filterYear").addEventListener("change", async (e) => {
+      if (isSyncingFromPopup) return;
+      syncQuarterFilterState();
+      const y = e.target.value;
+      const q = document.getElementById("filterQuarter").value;
+      await syncPeriodBothWays(y, q, "main");
+    });
+
+    document.getElementById("filterQuarter").addEventListener("change", (e) => {
+      if (isSyncingFromPopup) return;
+      const y = document.getElementById("filterYear").value;
+      const q = e.target.value;
+      memberPopupState = {
+        year: y,
+        period: (y === FILTER_MODE_ADJ_3Y || y === "ALL") ? "ALL" : q
+      };
+      pushMemberPopupState();
     });
 
     function renderReport() {
