@@ -522,7 +522,7 @@
       flex-direction: column;
     }
     .form-card #fReview {
-      min-height: 76px;
+      min-height: 152px;
       max-height: 336px;
       resize: vertical;
     }
@@ -1037,7 +1037,7 @@
                   <div class="row-4">
                     <div class="field">
                       <label for="fAmount">수주 금액 (원, KRW)</label>
-                      <input id="fAmount" type="text" inputmode="numeric" placeholder="예: 85,000,000" />
+                      <input id="fAmount" type="text" inputmode="numeric" placeholder="예: 8,500,000" />
                     </div>
                     <div class="field">
                       <label for="fAmountStatus">금액 구분</label>
@@ -1395,7 +1395,7 @@
 
     const BASE_PATH = "yudo_sol_dev";
     const DEFAULT_AUTHOR = "김상민";
-    const DEFAULT_REVIEW_HEIGHT = 44;
+    const DEFAULT_REVIEW_HEIGHT = 152;
     const DEFAULT_BASE_FOLDER_PATH = "U:\\솔루션 개발팀\\5. 일반\\001. 개인폴더\\017. 김상민\\001. Work";
     const HEIGHTS_KEY = "yudo_sol_dev_ui_heights_v1";
     const BASE_FOLDER_KEY = "yudo_sol_dev_base_folder_v1";
@@ -1890,7 +1890,7 @@
     function applyItemReviewHeight(itemId) {
       const reviewEl = document.getElementById("fReview");
       const saved = itemId ? uiHeights[itemId] : null;
-      const reviewH = saved?.reviewHeight ? clampHeight(saved.reviewHeight, 76, 336) : DEFAULT_REVIEW_HEIGHT;
+      const reviewH = saved?.reviewHeight ? clampHeight(saved.reviewHeight, 152, 336) : DEFAULT_REVIEW_HEIGHT;
       isApplyingHeights = true;
       reviewEl.style.height = `${reviewH}px`;
       requestAnimationFrame(() => { isApplyingHeights = false; });
@@ -3385,7 +3385,7 @@
     if (typeof ResizeObserver !== "undefined") {
       const ro = new ResizeObserver(() => {
         if (isApplyingHeights) return;
-        const h = clampHeight(reviewTextarea.offsetHeight, 76, 336);
+        const h = clampHeight(reviewTextarea.offsetHeight, 152, 336);
         const targetId = document.getElementById("editId").value || "__new__";
         uiHeights[targetId] = { ...(uiHeights[targetId] || {}), reviewHeight: h };
         saveUiHeights();
