@@ -564,7 +564,24 @@
       justify-content: space-between;
       gap: 10px;
       align-items: center;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      margin: 7px 0 2px;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.32;
+      letter-spacing: -0.25px;
+      color: #0f172a;
+      padding: 4px 10px;
+      border-left: 4px solid var(--accent-2);
+      background: linear-gradient(90deg, var(--accent-soft) 0%, rgba(239, 246, 255, 0.25) 100%);
+      border-radius: 0 7px 7px 0;
+    }
+    .card.selectable.selected .card-title {
+      color: #1e3a8a;
+      border-left-color: #1e3a8a;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.35) 100%);
     }
     .badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
     .badge {
@@ -3237,7 +3254,7 @@
                   ${elapsed.badge ? `<span class="badge ${elapsed.badgeClass}">${escapeHtml(elapsed.badge)}</span>` : ""}
                   <span style="font-size:12px; color:var(--muted);">${escapeHtml(item.date)} (${getQuarter(item.date)})${item.dueDate ? ` · 예정 ${escapeHtml(item.dueDate)}` : ""}</span>
                 </div>
-                <h3 style="margin:5px 0 0; font-size:15px;">${escapeHtml(item.title)}</h3>
+                <h3 class="card-title">${escapeHtml(item.title)}</h3>
               </div>
             </div>
             <div class="meta-box">
