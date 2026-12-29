@@ -575,6 +575,10 @@
     .badge.cat-support { background: #fef3c7; color: #92400e; }
     .badge.cat-issue { background: #ffe4e6; color: #be123c; }
     .badge.cat-standard { background: #e2e8f0; color: #334155; }
+    .badge.cat-custom-0 { background: #ccfbf1; color: #0f766e; }
+    .badge.cat-custom-1 { background: #fce7f3; color: #9d174d; }
+    .badge.cat-custom-2 { background: #e0e7ff; color: #3730a3; }
+    .badge.cat-custom-3 { background: #ffedd5; color: #9a3412; }
     .badge.status-완료 { background: var(--ok-soft); color: var(--ok); }
     .badge.status-보류 { background: var(--warn-soft); color: var(--warn); }
     .badge.status-total { background: #e2e8f0; color: #1e293b; }
@@ -793,7 +797,6 @@
     .cat-list-name { font-weight: 700; color: var(--text); }
     .cat-list-meta { font-size: 11.5px; color: var(--muted); }
 
-
     .report-box {
       white-space: pre-wrap;
       background: var(--surface-2);
@@ -907,7 +910,7 @@
         <div class="kpi-header" id="kpiPeriodHeader">
           <div class="kpi-period-title" style="font-size:16px; gap:8px;">
             <span>집계 기준</span>
-            <span class="kpi-period-pill" id="kpiPeriodLabel" style="font-size:15px; padding:4px 12px;">3개년 (25Y~27Y) · 전체 분기</span>
+            <span class="kpi-period-pill" id="kpiPeriodLabel" style="font-size:15px; padding:4px 12px;">3개년 (26Y~28Y) · 전체 분기</span>
           </div>
         </div>
         <div class="kpis" id="kpiArea"></div>
@@ -1145,7 +1148,7 @@
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             <button class="primary" id="btnExportJson">JSON 백업 다운로드</button>
             <label class="tab-btn" style="cursor:pointer;">
-              JSON 백업 불러오기 (선택 연도 RTDB 반영)
+              JSON 백업 불러오기 (백업 범위/선택 연도 RTDB 반영)
               <input type="file" id="fileImportJson" accept=".json" style="display:none;" />
             </label>
             <button class="danger" id="btnClearAll">선택 연도 RTDB 데이터 초기화</button>
@@ -1361,6 +1364,12 @@
       "이슈 원인 분석·개선": "cat-issue",
       "표준 도면 및 자료 관리": "cat-standard"
     };
+    const CUSTOM_CATEGORY_CLASSES = [
+      "cat-custom-0",
+      "cat-custom-1",
+      "cat-custom-2",
+      "cat-custom-3"
+    ];
 
     const BASE_PATH = "yudo_sol_dev";
     const DEFAULT_AUTHOR = "김상민";
@@ -1396,6 +1405,7 @@
     let formLogs = [];
     let modalEditingIndex = null;
     let isApplyingHeights = false;
+    let isSyncingFromPopup = false;
 
     let memberPopupWin = null;
     let memberPopupState = {
@@ -1432,7 +1442,14 @@
     }
 
     function getCategoryBadgeClass(cat) {
-      return CATEGORY_CLASS_MAP[cat] || "";
+      const trimmed = trimText(cat);
+      if (CATEGORY_CLASS_MAP[trimmed]) return CATEGORY_CLASS_MAP[trimmed];
+      if (!trimmed) return "";
+      let hash = 0;
+      for (let i = 0; i < trimmed.length; i++) {
+        hash = (hash * 31 + trimmed.charCodeAt(i)) >>> 0;
+      }
+      return CUSTOM_CATEGORY_CLASSES[hash % CUSTOM_CATEGORY_CLASSES.length];
     }
 
     function getLocalTodayStr() {
@@ -1443,16 +1460,19 @@
       return `${y}-${m}-${day}`;
     }
 
-    function getAdj3YearsLabel(baseYearNum = new Date().getFullYear()) {
-      const prevYY = String(baseYearNum - 1).slice(-2);
-      const nextYY = String(baseYearNum + 1).slice(-2);
-      return `${prevYY}Y~${nextYY}Y`;
+    function getAdj3YearsList(baseYearNum = new Date().getFullYear()) {
+      const raw = [baseYearNum - 1, baseYearNum, baseYearNum + 1]
+        .filter(y => y >= MIN_ALLOWED_YEAR);
+      const unique = Array.from(new Set(raw)).sort((a, b) => a - b);
+      if (!unique.length) return [String(MIN_ALLOWED_YEAR)];
+      return unique.map(String);
     }
 
-    function getAdj3YearsList(baseYearNum = new Date().getFullYear()) {
-      return [baseYearNum - 1, baseYearNum, baseYearNum + 1]
-        .filter(y => y >= MIN_ALLOWED_YEAR)
-        .map(String);
+    function getAdj3YearsLabel(baseYearNum = new Date().getFullYear()) {
+      const years = getAdj3YearsList(baseYearNum);
+      const startYY = String(years[0]).slice(-2);
+      const endYY = String(years[years.length - 1]).slice(-2);
+      return startYY === endYY ? `${startYY}Y` : `${startYY}Y~${endYY}Y`;
     }
 
     function parseValidDateStr(raw) {
@@ -1654,7 +1674,7 @@
     function initCalendarSelectors(centerYear) {
       const base = Math.max(MIN_ALLOWED_YEAR, centerYear || new Date().getFullYear());
       calYearSelect.innerHTML = "";
-      for (let y = base - 5; y <= base + 10; y++) {
+      for (let y = Math.max(MIN_ALLOWED_YEAR, base - 5); y <= base + 10; y++) {
         calYearSelect.add(new Option(`${y}년`, String(y)));
       }
       calMonthSelect.innerHTML = "";
@@ -2131,6 +2151,10 @@
     .badge.cat-support { background: #fef3c7; color: #92400e; }
     .badge.cat-issue { background: #ffe4e6; color: #be123c; }
     .badge.cat-standard { background: #e2e8f0; color: #334155; }
+    .badge.cat-custom-0 { background: #ccfbf1; color: #0f766e; }
+    .badge.cat-custom-1 { background: #fce7f3; color: #9d174d; }
+    .badge.cat-custom-2 { background: #e0e7ff; color: #3730a3; }
+    .badge.cat-custom-3 { background: #ffedd5; color: #9a3412; }
     .badge.due-tag { background: #fef2f2; color: #b91c1c; }
     .badge.due-soon { background: #fffbeb; color: #b45309; }
     .meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 2px; font-size: 11px; color: var(--muted); }
@@ -2183,7 +2207,7 @@
       { key: "완료", label: "완료" },
       { key: "보류", label: "보류" }
     ];
-    let latestPayload = { year: "ADJ_3Y", adjLabel: "25Y~27Y", period: "ALL", todayYear: String(new Date().getFullYear()), todayQuarter: "Q4", members: [], items: [] };
+    let latestPayload = { year: "ADJ_3Y", adjLabel: "26Y~28Y", period: "ALL", todayYear: String(new Date().getFullYear()), todayQuarter: "Q4", members: [], items: [] };
 
     function esc(s) {
       return String(s ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
@@ -2219,7 +2243,7 @@
         .sort()
         .reverse();
       const opts = [
-        '<option value="ADJ_3Y">' + esc(adjLabel || "25Y~27Y") + '</option>',
+        '<option value="ADJ_3Y">' + esc(adjLabel || "26Y~28Y") + '</option>',
         '<option value="ALL">전체 연도</option>',
         ...singleYears.map(y => '<option value="' + y + '">' + y + '년</option>')
       ];
@@ -2233,7 +2257,7 @@
       periodSel.value = effectivePeriod;
 
       const yearText = yearSel.value === "ADJ_3Y"
-        ? "3개년 (" + (adjLabel || "25Y~27Y") + ")"
+        ? "3개년 (" + (adjLabel || "26Y~28Y") + ")"
         : (yearSel.value === "ALL" ? "전체 연도" : yearSel.value + "년");
       const periodText = effectivePeriod === "ALL" ? "전체 분기" : effectivePeriod;
       document.getElementById("sub").textContent =
@@ -2283,8 +2307,13 @@
       }
     });
     document.getElementById("yearSel").addEventListener("change", (e) => {
+      const yr = e.target.value;
+      const isMulti = yr === "ADJ_3Y" || yr === "ALL";
+      const pSel = document.getElementById("periodSel");
+      if (isMulti) pSel.value = "ALL";
+      pSel.disabled = isMulti;
       if (window.opener && !window.opener.closed) {
-        window.opener.postMessage({ type: "CHANGE_PERIOD", year: e.target.value, period: document.getElementById("periodSel").value }, "*");
+        window.opener.postMessage({ type: "CHANGE_PERIOD", year: yr, period: pSel.value }, "*");
       }
     });
     document.getElementById("periodSel").addEventListener("change", (e) => {
@@ -2296,13 +2325,6 @@
       if (window.opener && !window.opener.closed) {
         window.opener.postMessage({ type: "CHANGE_PERIOD", year: latestPayload.todayYear, period: latestPayload.todayQuarter }, "*");
       }
-    });
-    document.getElementById("yearSel").addEventListener("change", () => {
-      const yr = document.getElementById("yearSel").value;
-      const isMulti = yr === "ADJ_3Y" || yr === "ALL";
-      const pSel = document.getElementById("periodSel");
-      if (isMulti) pSel.value = "ALL";
-      pSel.disabled = isMulti;
     });
     document.getElementById("btnClose").addEventListener("click", () => window.close());
     window.addEventListener("message", (e) => {
@@ -2406,7 +2428,7 @@
       if (memberPopupWin && !memberPopupWin.closed) {
         memberPopupWin.focus();
         if (needsSubscriptionForPopupYear(memberPopupState.year)) {
-          attachYearSubscriptions(document.getElementById("filterYear").value || FILTER_MODE_ADJ_3Y);
+          attachYearSubscriptions(memberPopupState.year);
         } else {
           pushMemberPopupState();
         }
@@ -2426,7 +2448,7 @@
       popup.focus();
 
       if (needsSubscriptionForPopupYear(memberPopupState.year)) {
-        attachYearSubscriptions(document.getElementById("filterYear").value || FILTER_MODE_ADJ_3Y);
+        attachYearSubscriptions(memberPopupState.year);
       } else {
         pushMemberPopupState();
       }
@@ -3090,7 +3112,9 @@
 
       let yearLabel = "";
       if (yearVal === FILTER_MODE_ADJ_3Y) {
-        yearLabel = `3개년 (${getAdj3YearsLabel(nowYear)})`;
+        const adjList = getAdj3YearsList(nowYear);
+        const prefix = adjList.length >= 3 ? "3개년" : `${adjList.length}개년`;
+        yearLabel = `${prefix} (${getAdj3YearsLabel(nowYear)})`;
       } else if (yearVal === "ALL") {
         yearLabel = "전체 연도 (등록 연도 병합)";
       } else {
@@ -3381,7 +3405,6 @@
       document.getElementById(id).addEventListener("input", renderList);
       document.getElementById(id).addEventListener("change", renderList);
     });
-    let isSyncingFromPopup = false;
 
     async function syncPeriodBothWays(nextYear, nextPeriod, source) {
       const yearVal = String(nextYear || FILTER_MODE_ADJ_3Y);
@@ -3511,14 +3534,33 @@
     });
 
     document.getElementById("btnExportJson").addEventListener("click", () => {
+      const filterYear = document.getElementById("filterYear").value || FILTER_MODE_ADJ_3Y;
       const repYear = document.getElementById("repYear").value || String(new Date().getFullYear());
-      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), years: subscribedYears, year: repYear, items, plans }, null, 2);
+      const isMultiScope = subscribedMode === "ALL" || subscribedMode === FILTER_MODE_ADJ_3Y || subscribedYears.length > 1;
+      const scopeType = subscribedMode === "ALL" ? "ALL_YEARS" : (subscribedMode === FILTER_MODE_ADJ_3Y ? "ADJ_3Y" : "SINGLE_YEAR");
+      const exportItems = isMultiScope
+        ? items
+        : items.filter(i => getYear(i.date) === subscribedYears[0]);
+      const exportPlans = {};
+      subscribedYears.forEach(yr => {
+        if (plansByYear[yr]) exportPlans[yr] = plansByYear[yr];
+      });
+      const payload = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        scopeType,
+        filterYear,
+        years: [...subscribedYears],
+        year: isMultiScope ? null : (subscribedYears[0] || repYear),
+        items: exportItems,
+        plans: exportPlans
+      }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const a = document.createElement("a");
+      const scopeTag = isMultiScope ? (subscribedYears.join("-") || "multi") : (subscribedYears[0] || repYear);
       a.href = URL.createObjectURL(blob);
-      a.download = `yudo_sol_dev_${repYear}_backup_${getLocalTodayStr()}.json`;
+      a.download = `yudo_sol_dev_${scopeTag}_backup_${getLocalTodayStr()}.json`;
       a.click();
-      toast("JSON 백업 파일을 다운로드했습니다.");
+      toast(`JSON 백업(${exportItems.length}건, ${subscribedYears.join(", ")}년)을 다운로드했습니다.`);
     });
 
     document.getElementById("fileImportJson").addEventListener("change", async e => {
@@ -3527,18 +3569,45 @@
       try {
         const parsed = JSON.parse(await file.text());
         if (!Array.isArray(parsed.items)) throw new Error("형식 오류");
-        const targetYear = String(parsed.year || document.getElementById("repYear").value || new Date().getFullYear());
-        const mapObj = {};
+
+        const groupedByYear = {};
+        const fallbackYear = String(parsed.year || document.getElementById("repYear").value || new Date().getFullYear());
         parsed.items.forEach((it, idx) => {
           const id = it.id || `item-${Date.now()}-${idx}`;
-          mapObj[id] = { ...it, id };
+          const itemYear = String(getYear(it.date) || fallbackYear);
+          if (Number(itemYear) < MIN_ALLOWED_YEAR) return;
+          if (!groupedByYear[itemYear]) groupedByYear[itemYear] = {};
+          groupedByYear[itemYear][id] = { ...it, id };
         });
-        await set(ref(db, `${BASE_PATH}/years/${targetYear}/items`), mapObj);
-        if (parsed.plans && typeof parsed.plans === "object") {
-          const planText = parsed.plans[targetYear] || "";
-          if (planText) await set(ref(db, `${BASE_PATH}/years/${targetYear}/plans`), { text: planText, updatedBy: currentUser.email, updatedAt: new Date().toISOString() });
+
+        const targetYears = Object.keys(groupedByYear);
+        if (!targetYears.length) {
+          toast(`${MIN_ALLOWED_YEAR}년 이상 유효한 업무 항목이 없습니다.`);
+          e.target.value = "";
+          return;
         }
-        toast(`${targetYear}년 RTDB에 JSON 백업을 반영했습니다.`);
+
+        const isMultiImport = parsed.scopeType === "ALL_YEARS" || parsed.scopeType === "ADJ_3Y" || targetYears.length > 1;
+        const confirmMsg = isMultiImport
+          ? `백업 파일의 ${targetYears.sort().join(", ")}년 데이터(${parsed.items.length}건)를 RTDB에 반영할까요? 기존 연도 데이터가 덮어써집니다.`
+          : `${targetYears[0]}년 RTDB에 JSON 백업(${parsed.items.length}건)을 반영할까요?`;
+        if (!confirm(confirmMsg)) {
+          e.target.value = "";
+          return;
+        }
+
+        for (const yr of targetYears) {
+          await set(ref(db, `${BASE_PATH}/years/${yr}/items`), groupedByYear[yr]);
+          const planText = parsed.plans && typeof parsed.plans === "object" ? (parsed.plans[yr] || "") : "";
+          if (planText) {
+            await set(ref(db, `${BASE_PATH}/years/${yr}/plans`), {
+              text: planText,
+              updatedBy: currentUser.email,
+              updatedAt: new Date().toISOString()
+            });
+          }
+        }
+        toast(`${targetYears.sort().join(", ")}년 RTDB에 JSON 백업을 반영했습니다.`);
       } catch {
         toast("올바른 JSON 백업 파일이 아닙니다.");
       }
