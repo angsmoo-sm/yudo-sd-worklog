@@ -2163,6 +2163,15 @@
       <div id="sub" class="sub">업무 리스트 클릭 시 해당 업무 카드로 이동(상세 내용 확인)</div>
     </div>
     <div class="controls">
+      <select id="yearSel"></select>
+      <select id="periodSel">
+        <option value="ALL">전체 분기</option>
+        <option value="Q1">1분기 (Q1)</option>
+        <option value="Q2">2분기 (Q2)</option>
+        <option value="Q3">3분기 (Q3)</option>
+        <option value="Q4">4분기 (Q4)</option>
+      </select>
+      <button type="button" id="btnToday">오늘 분기로 이동</button>
       <button type="button" class="primary" id="btnClose">닫기</button>
     </div>
   </div>
@@ -2236,19 +2245,42 @@
     function render() {
       const { adjLabel, period, members, items } = latestPayload;
       const year = String(latestPayload.year ?? "ADJ_3Y");
-      const adjLabel = latestPayload.adjLabel || "25Y~27Y";
-      const effectivePeriod = String(latestPayload.period || "ALL");
-      const yearText = year === "ADJ_3Y"
-        ? "3개년 (" + adjLabel + ")"
-        : (year === "ALL" ? "전체 연도" : year + "년");
+      const yearSel = document.getElementById("yearSel");
+      const periodSel = document.getElementById("periodSel");
+      const yearOptions = buildYearOptions(latestPayload);
+      const validValues = new Set(yearOptions.map(o => String(o.value)));
+      const nextHtml = yearOptions
+        .map(o => '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>')
+        .join("");
+
+      let effectivePeriod = "ALL";
+      isSyncingFromHost = true;
+      try {
+        if (yearSel.innerHTML !== nextHtml) {
+          yearSel.innerHTML = nextHtml;
+        }
+        const targetYear = validValues.has(year) ? year : "ADJ_3Y";
+        if (yearSel.value !== targetYear) {
+          yearSel.value = targetYear;
+        }
+
+        const isMultiYear = targetYear === "ADJ_3Y" || targetYear === "ALL";
+        periodSel.disabled = isMultiYear;
+        effectivePeriod = isMultiYear ? "ALL" : String(period || "ALL");
+        periodSel.value = effectivePeriod;
+      } finally {
+        isSyncingFromHost = false;
+      }
+
+      const yearText = yearSel.value === "ADJ_3Y"
+        ? "3개년 (" + (adjLabel || "25Y~27Y") + ")"
+        : (yearSel.value === "ALL" ? "전체 연도" : yearSel.value + "년");
       const periodText = effectivePeriod === "ALL" ? "전체 분기" : effectivePeriod;
       document.getElementById("sub").textContent =
         yearText + " · " + periodText +
         " · 대상 " + members.length + "명 · 총 " + items.length + "건 · 업무 리스트 클릭 시 해당 업무 카드로 이동(상세 내용 확인)";
 
       const tbody = document.getElementById("tbody");
-      if (!tbody) return;
-      try {
       tbody.innerHTML = members.map(name => {
         const list = items.filter(i => i.author === name);
         const r = list.filter(t => t.status === "진행중").length;
@@ -2281,9 +2313,6 @@
           '</tr>';
         }).join("");
       }).join("");
-      } catch (err) {
-        tbody.innerHTML = '<tr><td colspan="5" style="color:#b91c1c;padding:12px;">렌더링 오류: ' + esc(err && err.message ? err.message : err) + '</td></tr>';
-      }
     }
 
     document.getElementById("tbody").addEventListener("click", (e) => {
@@ -2293,7 +2322,26 @@
         window.opener.postMessage({ type: "SELECT_ITEM", id: tr.dataset.id, year: tr.dataset.year }, "*");
       }
     });
-          }
+    document.getElementById("yearSel").addEventListener("change", (e) => {
+      if (isSyncingFromHost) return;
+      const yr = String(e.target.value);
+      const isMulti = yr === "ADJ_3Y" || yr === "ALL";
+      const pSel = document.getElementById("periodSel");
+      if (isMulti) pSel.value = "ALL";
+      pSel.disabled = isMulti;
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: "CHANGE_PERIOD", year: yr, period: pSel.value }, "*");
+      }
+    });
+    document.getElementById("periodSel").addEventListener("change", (e) => {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: "CHANGE_PERIOD", year: document.getElementById("yearSel").value, period: e.target.value }, "*");
+      }
+    });
+    document.getElementById("btnToday").addEventListener("click", () => {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: "CHANGE_PERIOD", year: latestPayload.todayYear, period: latestPayload.todayQuarter }, "*");
+      }
     });
     document.getElementById("btnClose").addEventListener("click", () => window.close());
     window.addEventListener("message", (e) => {
@@ -2311,7 +2359,7 @@
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage({ type: "POPUP_READY" }, "*");
     }
-  </script>
+  <\/script>
 </body>
 </html>`;
     }
@@ -2320,13 +2368,9 @@
       if (!memberPopupWin || memberPopupWin.closed) return;
       const nowYear = new Date().getFullYear();
       const adjYears = new Set(getAdj3YearsList(nowYear));
-      const filterYearEl = document.getElementById("filterYear");
-      const filterQuarterEl = document.getElementById("filterQuarter");
-      const year = filterYearEl?.value || FILTER_MODE_ADJ_3Y;
+      const year = memberPopupState.year || FILTER_MODE_ADJ_3Y;
       const isMultiYear = year === FILTER_MODE_ADJ_3Y || year === "ALL";
-      const period = isMultiYear ? "ALL" : (filterQuarterEl?.value || "ALL");
-      memberPopupState = { year, period };
-
+      const period = isMultiYear ? "ALL" : (memberPopupState.period || "ALL");
       const scoped = items.filter(i => {
         const itemYear = getYear(i.date);
         if (year === FILTER_MODE_ADJ_3Y && !adjYears.has(itemYear)) return false;
@@ -2354,25 +2398,34 @@
           dueClass: elapsed.badgeClass
         };
       });
-
       const today = getLocalTodayStr();
       const adjLabel = getAdj3YearsLabel(nowYear);
-      try {
-        memberPopupWin.postMessage({
-          type: "STATE_SYNC",
-          payload: {
-            year: String(year),
-            adjLabel,
-            period,
-            todayYear: getYear(today),
-            todayQuarter: getQuarter(today),
-            members: getMemberStatusNames(),
-            items: scoped
-          }
-        }, "*");
-      } catch (err) {
-        console.warn("팝업 STATE_SYNC 전송 실패:", err);
-      }
+      const availableYears = getAvailableSingleYears([
+        String(nowYear + 1),
+        ...subscribedYears,
+        ...items.map(i => getYear(i.date)),
+        String(year)
+      ]);
+      const yearOptions = [
+        { value: FILTER_MODE_ADJ_3Y, label: adjLabel },
+        { value: "ALL", label: "전체 연도" },
+        ...availableYears.map(y => ({ value: String(y), label: `${y}년` }))
+      ];
+      memberPopupWin.postMessage({
+        type: "STATE_SYNC",
+        payload: {
+          year: String(year),
+          years: availableYears,
+          adjYears: Array.from(adjYears),
+          yearOptions,
+          adjLabel,
+          period,
+          todayYear: getYear(today),
+          todayQuarter: getQuarter(today),
+          members: getMemberStatusNames(),
+          items: scoped
+        }
+      }, "*");
     }
 
     function needsSubscriptionForPopupYear(yearVal) {
@@ -2390,8 +2443,8 @@
 
       if (memberPopupWin && !memberPopupWin.closed) {
         memberPopupWin.focus();
-        if (needsSubscriptionForPopupYear(mainY)) {
-          attachYearSubscriptions(mainY);
+        if (needsSubscriptionForPopupYear(memberPopupState.year)) {
+          attachYearSubscriptions(memberPopupState.year);
         } else {
           pushMemberPopupState();
         }
@@ -2410,8 +2463,10 @@
       popup.document.close();
       popup.focus();
 
-      if (needsSubscriptionForPopupYear(mainY)) {
-        attachYearSubscriptions(mainY);
+      if (needsSubscriptionForPopupYear(memberPopupState.year)) {
+        attachYearSubscriptions(memberPopupState.year);
+      } else {
+        pushMemberPopupState();
       }
     }
 
@@ -2421,7 +2476,18 @@
         pushMemberPopupState();
         return;
       }
-      
+      if (e.data.type === "CHANGE_PERIOD") {
+        const nextYear = String(e.data.year || FILTER_MODE_ADJ_3Y);
+        const isMulti = nextYear === FILTER_MODE_ADJ_3Y || nextYear === "ALL";
+        const nextPeriod = isMulti ? "ALL" : String(e.data.period || "ALL");
+        isSyncingFromPopup = true;
+        try {
+          await syncPeriodBothWays(nextYear, nextPeriod, "popup");
+        } finally {
+          isSyncingFromPopup = false;
+        }
+        return;
+      }
       if (e.data.type === "SELECT_ITEM") {
         const latest = await fetchLatestItemFromRtdb(e.data.id, e.data.year);
         if (!latest) return;
@@ -3310,20 +3376,46 @@
       document.getElementById(id).addEventListener("change", renderList);
     });
 
+    async function syncPeriodBothWays(nextYear, nextPeriod, source) {
+      const yearVal = String(nextYear || FILTER_MODE_ADJ_3Y);
+      const isMulti = yearVal === FILTER_MODE_ADJ_3Y || yearVal === "ALL";
+      const periodVal = isMulti ? "ALL" : String(nextPeriod || "ALL");
+
+      const prevStateYear = memberPopupState.year;
+      const prevStatePeriod = memberPopupState.period;
+      memberPopupState = { year: yearVal, period: periodVal };
+
+      const filterYearEl = document.getElementById("filterYear");
+      const filterQuarterEl = document.getElementById("filterQuarter");
+      const yearChangedOnMain = filterYearEl && filterYearEl.value !== yearVal;
+      if (filterYearEl && Array.from(filterYearEl.options).some(o => o.value === yearVal)) {
+        filterYearEl.value = yearVal;
+        syncQuarterFilterState();
+        if (!isMulti && filterQuarterEl && !filterQuarterEl.disabled) {
+          filterQuarterEl.value = periodVal;
+        }
+      }
+
+      const stateChanged = prevStateYear !== yearVal || prevStatePeriod !== periodVal || yearChangedOnMain;
+      renderList();
+
+      if (currentUser && (yearChangedOnMain || needsSubscriptionForPopupYear(yearVal))) {
+        await attachYearSubscriptions(yearVal);
+      } else if (stateChanged || source === "popup") {
+        pushMemberPopupState();
+      }
+    }
+
     document.getElementById("filterYear").addEventListener("change", async (e) => {
+      if (isSyncingFromPopup) return;
       syncQuarterFilterState();
       const y = e.target.value;
       const q = document.getElementById("filterQuarter").value;
-      memberPopupState = { year: y, period: q };
-      renderList();
-      if (currentUser && needsSubscriptionForPopupYear(y)) {
-        await attachYearSubscriptions(y);
-      } else {
-        pushMemberPopupState();
-      }
+      await syncPeriodBothWays(y, q, "main");
     });
 
     document.getElementById("filterQuarter").addEventListener("change", (e) => {
+      if (isSyncingFromPopup) return;
       const y = document.getElementById("filterYear").value;
       const q = e.target.value;
       memberPopupState = {
