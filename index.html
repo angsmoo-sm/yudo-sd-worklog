@@ -741,7 +741,10 @@
       padding-top: 6px;
       border-top: 1px solid var(--line);
     }
-    .actions-left, .actions-right { display: flex; align-items: center; gap: 6px; }
+    .actions-left, .actions-center, .actions-right { display: flex; align-items: center; gap: 6px; }
+    .actions-left { flex: 1; justify-content: flex-start; }
+    .actions-center { flex: 1; justify-content: center; }
+    .actions-right { flex: 1; justify-content: flex-end; }
 
     .modal-backdrop {
       position: fixed;
@@ -1135,6 +1138,8 @@
               <div class="form-actions">
                 <div class="actions-left">
                   <button type="button" class="danger" id="btnDeleteItem" style="display:none;">삭제</button>
+                </div>
+                <div class="actions-center">
                   <button type="button" class="ghost mail-btn" id="btnSendMail" disabled>메일 발송</button>
                   <span id="mailStatusBadge" class="mail-status-badge">미발송</span>
                 </div>
@@ -1337,6 +1342,45 @@
           <button type="submit" class="primary">변경 저장</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="mailModalBackdrop" aria-hidden="true">
+    <div class="modal" style="width:min(840px, 100%);" role="dialog" aria-modal="true" aria-labelledby="mailModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="mailModalTitle">업무 배정 메일 발송</h3>
+          <div id="mailModalSub" style="font-size:12px; color:var(--muted);"></div>
+        </div>
+        <button type="button" class="ghost" id="btnCloseMailModal">닫기</button>
+      </div>
+      <div class="modal-body">
+        <div id="mailModalNotice" style="display:none; padding:8px 10px; border-radius:7px; background:var(--warn-soft); border:1px solid #fcd34d; color:var(--warn); font-size:12.5px; font-weight:600;"></div>
+        <div style="background:var(--surface-2); border:1px solid var(--line-soft); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; flex-direction:column; gap:4px; font-size:12.5px; line-height:1.45;">
+            <div><strong>수신(To):</strong> <span id="mailModalTo">-</span></div>
+            <div><strong>참조(CC):</strong> <span id="mailModalCc">-</span></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px; padding-top:8px; border-top:1px dashed var(--line);">
+            <div style="background:#fff; border:1px solid var(--line-soft); border-left:3px solid var(--accent-2); border-radius:7px; padding:7px 10px;">
+              <div style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:2px;">업무명</div>
+              <div id="mailModalItemTitle" style="font-size:13px; font-weight:700; color:var(--text); word-break:break-word;">-</div>
+            </div>
+            <div style="background:#fff; border:1px solid var(--line-soft); border-left:3px solid var(--ok); border-radius:7px; padding:7px 10px;">
+              <div style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:2px;">업체</div>
+              <div id="mailModalVendor" style="font-size:13px; font-weight:700; color:var(--text); word-break:break-word;">-</div>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="mailModalRequest">검토 및 요청 사항 (메일에만 발송, 업무 카드에는 미반영)</label>
+          <textarea id="mailModalRequest" style="min-height:120px;" placeholder="예: 하기 건 관련하여 유로 구조 밸런스 구성하여 Case별로 컨셉 수립 바랍니다."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="ghost" id="btnCancelMailModal">취소</button>
+        <button type="button" class="primary" id="btnConfirmSendMail">메일 발송</button>
+      </div>
     </div>
   </div>
 
@@ -2130,11 +2174,15 @@
     }
 
     const MAIL_LEADER_EMAIL = "bckim@yudoco.net";
+    const MAIL_LEADER_EMAILS = new Set([
+      "bckim@yudoco.net",
+      "test@yudoco.net"
+    ]);
     const MAIL_CONFIG_STORAGE_KEY = "yudo_sol_dev_mail_cfg_v1";
 
     function isLeaderAccount() {
       const email = (currentUser?.email || "").trim().toLowerCase();
-      return email === MAIL_LEADER_EMAIL || normalizePmKey(currentAuthor) === "김범채 팀장";
+      return MAIL_LEADER_EMAILS.has(email) || normalizePmKey(currentAuthor) === "김범채 팀장";
     }
 
     function formatPmWithPro(name) {
@@ -3819,9 +3867,17 @@
       return cfg;
     }
 
-    async function handleSendAssignMail() {
+    let pendingMailContext = null;
+
+    function closeMailModal() {
+      document.getElementById("mailModalBackdrop").classList.remove("open");
+      pendingMailContext = null;
+      syncModalBodyScrollLock();
+    }
+
+    function openMailModal() {
       if (!currentUser || !isLeaderAccount()) {
-        toast("메일 발송은 김범채 팀장 계정만 사용할 수 있습니다.");
+        toast("메일 발송은 허용된 팀장/테스트 계정만 사용할 수 있습니다.");
         return;
       }
       const editId = trimText(document.getElementById("editId").value);
@@ -3850,17 +3906,50 @@
 
       const mailMeta = existing.mailMeta || null;
       const prevPm = normalizePmKey(mailMeta?.sentForAuthor || "");
+      const noticeEl = document.getElementById("mailModalNotice");
       if (mailMeta?.sent) {
-        const confirmMsg = (prevPm && prevPm !== currentPm)
-          ? `담당자가 [${prevPm}]에서 [${currentPm}]으로 변경되었습니다.\n재발송하시겠습니까?`
+        noticeEl.style.display = "block";
+        noticeEl.textContent = (prevPm && prevPm !== currentPm)
+          ? `담당자가 [${prevPm}]에서 [${currentPm}]으로 변경되었습니다. 재발송됩니다.`
           : "이미 발송된 업무입니다. 다시 발송하시겠습니까?";
-        if (!confirm(confirmMsg)) return;
+      } else {
+        noticeEl.style.display = "none";
+        noticeEl.textContent = "";
       }
+
+      pendingMailContext = { existing, currentPm, toEmail, ccEmails };
+
+      const emailToAuthorMap = new Map(
+        Object.entries(EMAIL_TO_AUTHOR).map(([email, name]) => [email.trim().toLowerCase(), normalizePmKey(name)])
+      );
+      const ccNames = ccEmails.map(email => {
+        if (email === MAIL_LEADER_EMAIL) return "김범채 팀장";
+        return emailToAuthorMap.get(email) || email;
+      });
+      document.getElementById("mailModalSub").textContent = `발신 계정: ${currentUser.email}`;
+      document.getElementById("mailModalTo").textContent = currentPm;
+      document.getElementById("mailModalCc").textContent = ccNames.length ? `${ccNames.join(", ")} (${ccNames.length}명)` : "없음";
+      document.getElementById("mailModalItemTitle").textContent = trimText(document.getElementById("fTitle").value) || existing.title;
+      document.getElementById("mailModalVendor").textContent = trimText(document.getElementById("fVendor").value) || "-";
+      document.getElementById("mailModalRequest").value = "";
+
+      document.getElementById("mailModalBackdrop").classList.add("open");
+      syncModalBodyScrollLock();
+      document.getElementById("mailModalRequest").focus();
+    }
+
+    async function confirmSendAssignMail() {
+      if (!pendingMailContext || !currentUser || !isLeaderAccount()) return;
       const cfg = ensureMailConfig();
       if (!cfg) return;
 
+      const { existing, currentPm, toEmail, ccEmails } = pendingMailContext;
+      const requestText = normalizeReviewText(document.getElementById("mailModalRequest").value);
+
       const btn = document.getElementById("btnSendMail");
+      const confirmBtn = document.getElementById("btnConfirmSendMail");
       btn.disabled = true;
+      confirmBtn.disabled = true;
       toast("메일 발송 요청 중...");
       try {
         const payload = {
@@ -3888,7 +3977,7 @@
             }),
             folder: resolveItemFullPath(existing),
             fileName: trimText(document.getElementById("fFileName").value),
-            review: normalizeReviewText(document.getElementById("fReview").value)
+            review: requestText
           }
         };
         const res = await fetch(cfg.gasUrl, {
@@ -3913,6 +4002,7 @@
           mailMeta: nextMailMeta
         });
         existing.mailMeta = nextMailMeta;
+        closeMailModal();
         syncMailButtonAndBadge(existing);
         renderList();
         toast(`메일 발송 완료 (수신: ${currentPm}, 참조 ${ccEmails.length}명)`);
@@ -3921,10 +4011,17 @@
         alert(`메일 발송 실패: ${err.message || err}`);
       } finally {
         btn.disabled = !isLeaderAccount();
+        confirmBtn.disabled = false;
       }
     }
 
-    document.getElementById("btnSendMail").addEventListener("click", handleSendAssignMail);
+    document.getElementById("btnSendMail").addEventListener("click", openMailModal);
+    document.getElementById("btnCloseMailModal").addEventListener("click", closeMailModal);
+    document.getElementById("btnCancelMailModal").addEventListener("click", closeMailModal);
+    document.getElementById("btnConfirmSendMail").addEventListener("click", confirmSendAssignMail);
+    document.getElementById("mailModalBackdrop").addEventListener("click", e => {
+      if (e.target.id === "mailModalBackdrop") closeMailModal();
+    });
     document.getElementById("fAuthor").addEventListener("input", () => {
       const editId = document.getElementById("editId").value;
       const existing = editId ? items.find(i => i.id === editId) : null;
