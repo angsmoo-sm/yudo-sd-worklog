@@ -835,18 +835,12 @@
   <div id="appShell" class="hidden">
     <header>
       <div class="header-inner">
-        <div class="brand">
+        <div class="brand items-center">
           <div class="brand-mark" aria-label="SD team">
             <span class="sd">SD</span>
             <span class="team">team</span>
           </div>
-          <div>
-            <h1>(주)유도 솔루션 개발팀 · 업무관리 및 보고서</h1>
-            <div class="sub">
-              <span>Firebase RTDB 실시간 동기화 (/yudo_sol_dev)</span>
-              <span id="syncPill" class="sync-pill">연결 대기</span>
-            </div>
-          </div>
+          <h1 style="margin:0; font-size:17px; font-weight:700; line-height:1.2;">(주)유도 솔루션 개발팀 · 업무관리 및 보고서</h1>
         </div>
         <div class="header-right">
           <span id="userMeta" class="user-meta"></span>
@@ -871,11 +865,10 @@
       <!-- 1. 업무 관리 탭 -->
       <section id="panel-manage" class="panel active">
         <div class="kpi-header" id="kpiPeriodHeader">
-          <div class="kpi-period-title">
+          <div class="kpi-period-title" style="font-size:16px; gap:8px;">
             <span>집계 기준</span>
-            <span class="kpi-period-pill" id="kpiPeriodLabel">3개년 (25Y~27Y) · 전체 분기</span>
+            <span class="kpi-period-pill" id="kpiPeriodLabel" style="font-size:15px; padding:4px 12px;">3개년 (25Y~27Y) · 전체 분기</span>
           </div>
-          <div class="kpi-period-note" id="kpiPeriodNote">단일 연도 마감이 필요하면 연도 필터를 선택하세요.</div>
         </div>
         <div class="kpis" id="kpiArea"></div>
 
@@ -1320,6 +1313,7 @@
 
     let currentUser = null;
     let currentAuthor = DEFAULT_AUTHOR;
+    let pmManualEdited = false;
     let subscribedMode = FILTER_MODE_ADJ_3Y;
     let subscribedYears = [];
     let itemsByYear = {};
@@ -1427,12 +1421,8 @@
     function loadUiHeights() { try { return JSON.parse(localStorage.getItem(HEIGHTS_KEY) || "{}"); } catch { return {}; } }
     function saveUiHeights() { localStorage.setItem(HEIGHTS_KEY, JSON.stringify(uiHeights)); }
 
-    function setSyncPill(text, ok = true) {
-      const el = document.getElementById("syncPill");
-      el.textContent = text;
-      el.style.background = ok ? "var(--ok-soft)" : "#fef2f2";
-      el.style.color = ok ? "var(--ok)" : "#b91c1c";
-      el.style.borderColor = ok ? "#99f6e4" : "#fecaca";
+    function setSyncPill(_text, _ok = true) {
+      // 헤더 동기화 배지 제거됨
     }
 
     function detachYearSubscriptions() {
@@ -1962,15 +1952,38 @@
       memberPopupWin = null;
     }
 
+    function formatPmWithPro(name) {
+      const trimmed = trimText(name);
+      if (!trimmed) return "";
+      if (/^(미지정|미입력|없음|해당없음|n\/a|na|none)$/i.test(trimmed)) return trimmed;
+      if (/(프로|님|씨|매니저|팀장|책임|선임|수석|과장|차장|부장|이사|상무|전무|대표)$/.test(trimmed)) {
+        return trimmed;
+      }
+      return `${trimmed} 프로`;
+    }
+
+    function normalizePmKey(name) {
+      const trimmed = trimText(name);
+      if (!trimmed) return "";
+      if (/^(미지정|미입력|없음|해당없음|n\/a|na|none)$/i.test(trimmed)) return trimmed;
+      const base = trimmed.replace(/\s*(프로|님|씨|매니저|팀장|책임|선임|수석|과장|차장|부장|이사|상무|전무|대표)$/g, "").trim();
+      return formatPmWithPro(base || trimmed);
+    }
+
+    function getDefaultPmForCurrentUser() {
+      return formatPmWithPro(currentAuthor || DEFAULT_AUTHOR);
+    }
+
     function getMemberNamesForFilter() {
       const names = new Set([
-        ...Object.values(EMAIL_TO_AUTHOR),
-        ...items.map(i => trimText(i.author)).filter(Boolean)
+        ...Object.values(EMAIL_TO_AUTHOR).map(n => normalizePmKey(n)),
+        ...items.map(i => normalizePmKey(i.author)).filter(Boolean)
       ]);
       return Array.from(names).sort((a, b) => a.localeCompare(b, "ko"));
     }
     function getMemberStatusNames() {
-      return getMemberNamesForFilter().filter(n => !EXCLUDED_MEMBER_STATUS_NAMES.has(n));
+      const excluded = new Set(Array.from(EXCLUDED_MEMBER_STATUS_NAMES).map(n => normalizePmKey(n)));
+      return getMemberNamesForFilter().filter(n => !excluded.has(normalizePmKey(n)));
     }
 
     function buildMemberPopupHtml() {
@@ -2187,7 +2200,7 @@
         return {
           id: i.id,
           year: getYear(i.date),
-          author: i.author || currentAuthor,
+          author: normalizePmKey(i.author) || getDefaultPmForCurrentUser(),
           title: i.title,
           category: i.category,
           catClass: getCategoryBadgeClass(i.category),
@@ -2591,7 +2604,7 @@
       return {
         id,
         title: trimText(document.getElementById("fTitle").value),
-        author: trimText(document.getElementById("fAuthor").value) || currentAuthor,
+        author: normalizePmKey(document.getElementById("fAuthor").value) || getDefaultPmForCurrentUser(),
         category: document.getElementById("fCategory").value,
         date: dateVal,
         dueDate: dueVal,
@@ -2728,11 +2741,7 @@
 
       document.getElementById("kpiPeriodLabel").textContent = `${yearLabel} · ${quarterLabel}${statusLabel}`;
       const noteEl = document.getElementById("kpiPeriodNote");
-      if (yearVal === FILTER_MODE_ADJ_3Y || yearVal === "ALL") {
-        noteEl.textContent = `다중 연도 합산 중 (${filteredCount}건) · 단일 연도 마감은 연도 필터에서 선택`;
-      } else {
-        noteEl.textContent = `단일 연도 기준 (${filteredCount}건)`;
-      }
+      if (noteEl) noteEl.remove();
     }
 
     function renderKpis(filtered) {
@@ -2777,7 +2786,7 @@
         if (q !== "ALL" && getQuarter(i.date) !== q) return false;
         if (c !== "ALL" && i.category !== c) return false;
         if (s !== "ALL" && i.status !== s) return false;
-        if (pm !== "ALL" && (i.author || currentAuthor) !== pm) return false;
+        if (pm !== "ALL" && (normalizePmKey(i.author) || getDefaultPmForCurrentUser()) !== normalizePmKey(pm)) return false;
         if (kw) {
           const baseFields = [i.title, i.author, i.category, i.vendor, i.system, i.salesRep, i.review, i.folder, i.fileName, i.amountReason, i.dueDate];
           const logFields = includeLogs ? (i.logs || []).flatMap(l => [l.date, l.text]) : [];
@@ -2799,7 +2808,7 @@
         const isSelected = item.id === selectedId;
         const amtText = formatAmount(item);
         const fileText = item.fileName || "-";
-        const authorText = item.author || currentAuthor;
+        const authorText = normalizePmKey(item.author) || getDefaultPmForCurrentUser();
         const salesText = item.salesRep || "-";
         const progress = Math.min(100, Math.max(0, Number(item.progress || 0)));
         const elapsed = computeElapsedInfo(item);
@@ -2861,7 +2870,8 @@
     function fillForm(item) {
       document.getElementById("editId").value = item.id;
       document.getElementById("fTitle").value = item.title;
-      document.getElementById("fAuthor").value = item.author || currentAuthor;
+      pmManualEdited = false;
+      document.getElementById("fAuthor").value = trimText(item.author) ? normalizePmKey(item.author) : getDefaultPmForCurrentUser();
       document.getElementById("fCategory").value = item.category;
       document.getElementById("fDate").value = item.date;
       document.getElementById("fDueDate").value = item.dueDate || "";
@@ -2932,7 +2942,8 @@
       saveUiHeights();
       itemForm.reset();
       document.getElementById("editId").value = "";
-      document.getElementById("fAuthor").value = currentAuthor;
+      pmManualEdited = false;
+      document.getElementById("fAuthor").value = getDefaultPmForCurrentUser();
       document.getElementById("fDate").value = getLocalTodayStr();
       document.getElementById("fDueDate").value = "";
       document.getElementById("fSalesRep").value = "";
@@ -2956,6 +2967,9 @@
       ro.observe(reviewTextarea);
     }
 
+    document.getElementById("fAuthor").addEventListener("input", () => {
+      pmManualEdited = true;
+    });
     document.getElementById("fAmount").addEventListener("input", e => {
       const formatted = formatAmountInputValue(e.target.value);
       if (e.target.value !== formatted) e.target.value = formatted;
@@ -3186,6 +3200,7 @@
       }
       const emailKey = (user.email || "").toLowerCase();
       currentAuthor = EMAIL_TO_AUTHOR[emailKey] || DEFAULT_AUTHOR;
+      pmManualEdited = false;
       document.getElementById("userMeta").textContent = `${currentAuthor} (${user.email})`;
       document.getElementById("authGate").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
