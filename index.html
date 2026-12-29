@@ -2253,6 +2253,7 @@
         .map(o => '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>')
         .join("");
 
+      let effectivePeriod = "ALL";
       isSyncingFromHost = true;
       try {
         if (yearSel.innerHTML !== nextHtml) {
@@ -2265,14 +2266,14 @@
 
         const isMultiYear = targetYear === "ADJ_3Y" || targetYear === "ALL";
         periodSel.disabled = isMultiYear;
-        const effectivePeriod = isMultiYear ? "ALL" : String(period || "ALL");
+        effectivePeriod = isMultiYear ? "ALL" : String(period || "ALL");
         periodSel.value = effectivePeriod;
       } finally {
         isSyncingFromHost = false;
       }
 
       const yearText = yearSel.value === "ADJ_3Y"
-        ? "3개년 (" + (adjLabel || "26Y~27Y") + ")"
+        ? "3개년 (" + (adjLabel || "25Y~27Y") + ")"
         : (yearSel.value === "ALL" ? "전체 연도" : yearSel.value + "년");
       const periodText = effectivePeriod === "ALL" ? "전체 분기" : effectivePeriod;
       document.getElementById("sub").textContent =
