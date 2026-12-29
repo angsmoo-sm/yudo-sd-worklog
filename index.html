@@ -574,6 +574,12 @@
     .badge.cat-custom-1 { background: #fce7f3; color: #9d174d; }
     .badge.cat-custom-2 { background: #e0e7ff; color: #3730a3; }
     .badge.cat-custom-3 { background: #ffedd5; color: #9a3412; }
+    .badge.cat-custom-4 { background: #dcfce7; color: #166534; }
+    .badge.cat-custom-5 { background: #fae8ff; color: #86198f; }
+    .badge.cat-custom-6 { background: #e0f2fe; color: #0369a1; }
+    .badge.cat-custom-7 { background: #fef9c3; color: #854d0e; }
+    .badge.cat-custom-8 { background: #f3e8ff; color: #6b21a8; }
+    .badge.cat-custom-9 { background: #ffe4e6; color: #9f1239; }
     .badge.status-완료 { background: var(--ok-soft); color: var(--ok); }
     .badge.status-보류 { background: var(--warn-soft); color: var(--warn); }
     .badge.status-total { background: #e2e8f0; color: #1e293b; }
@@ -1140,7 +1146,7 @@
               JSON 백업 불러오기 (백업 범위/선택 연도 RTDB 반영)
               <input type="file" id="fileImportJson" accept=".json" style="display:none;" />
             </label>
-            <button class="danger" id="btnClearAll">선택 연도 RTDB 데이터 초기화</button>
+            <button class="danger" id="btnClearAll">보고서 선택 연도 RTDB 데이터 초기화</button>
           </div>
         </div>
       </section>
@@ -1352,7 +1358,13 @@
       "cat-custom-0",
       "cat-custom-1",
       "cat-custom-2",
-      "cat-custom-3"
+      "cat-custom-3",
+      "cat-custom-4",
+      "cat-custom-5",
+      "cat-custom-6",
+      "cat-custom-7",
+      "cat-custom-8",
+      "cat-custom-9"
     ];
 
     const BASE_PATH = "yudo_sol_dev";
@@ -2145,6 +2157,12 @@
     .badge.cat-custom-1 { background: #fce7f3; color: #9d174d; }
     .badge.cat-custom-2 { background: #e0e7ff; color: #3730a3; }
     .badge.cat-custom-3 { background: #ffedd5; color: #9a3412; }
+    .badge.cat-custom-4 { background: #dcfce7; color: #166534; }
+    .badge.cat-custom-5 { background: #fae8ff; color: #86198f; }
+    .badge.cat-custom-6 { background: #e0f2fe; color: #0369a1; }
+    .badge.cat-custom-7 { background: #fef9c3; color: #854d0e; }
+    .badge.cat-custom-8 { background: #f3e8ff; color: #6b21a8; }
+    .badge.cat-custom-9 { background: #ffe4e6; color: #9f1239; }
     .badge.due-tag { background: #fef2f2; color: #b91c1c; }
     .badge.due-soon { background: #fffbeb; color: #b45309; }
     .meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 2px; font-size: 11px; color: var(--muted); }
@@ -2558,11 +2576,17 @@
       const existing = items.find(i => i.id === editId);
       const targetYear = getYear(existing?.date || document.getElementById("fDate").value);
       const nowIso = new Date().toISOString();
-      await update(ref(db, `${BASE_PATH}/years/${targetYear}/items/${editId}`), {
-        logs: structuredClone(nextLogs),
-        updatedAt: nowIso,
-        updatedBy: currentUser.email
-      });
+      try {
+        await update(ref(db, `${BASE_PATH}/years/${targetYear}/items/${editId}`), {
+          logs: structuredClone(nextLogs),
+          updatedAt: nowIso,
+          updatedBy: currentUser.email
+        });
+      } catch (err) {
+        console.error(err);
+        toast(`메모 저장 실패: ${err.code || err.message}`);
+        return false;
+      }
       if (snapshotBeforeEdit && snapshotBeforeEdit.id === editId) {
         snapshotBeforeEdit = { ...snapshotBeforeEdit, logs: structuredClone(nextLogs) };
       }
@@ -2861,11 +2885,16 @@
         saveUiHeights();
       }
 
-      if (prevId && oldYear !== targetYear) {
-        await remove(ref(db, `${BASE_PATH}/years/${oldYear}/items/${prevId}`));
+      try {
+        if (prevId && oldYear !== targetYear) {
+          await remove(ref(db, `${BASE_PATH}/years/${oldYear}/items/${prevId}`));
+        }
+        await set(ref(db, `${BASE_PATH}/years/${targetYear}/items/${next.id}`), next);
+      } catch (err) {
+        console.error(err);
+        toast(`저장 실패: ${err.code || err.message}`);
+        return false;
       }
-
-      await set(ref(db, `${BASE_PATH}/years/${targetYear}/items/${next.id}`), next);
       selectedId = selectAfterSaveId || next.id;
       if (!subscribedYears.includes(targetYear)) {
         const filterYearEl = document.getElementById("filterYear");
@@ -2907,7 +2936,7 @@
       const prevFilterVal = filterCat.value;
 
       fCat.innerHTML = "";
-      filterCat.innerHTML = `<option value="ALL">전체 카테고리(전체)</option>`;
+      filterCat.innerHTML = `<option value="ALL">전체 카테고리</option>`;
       categories.forEach(c => {
         fCat.add(new Option(c, c));
         filterCat.add(new Option(c, c));
@@ -2995,21 +3024,35 @@
       if (categories.some((c, i) => i !== idx && c === nextName)) { toast("이미 존재하는 카테고리명입니다."); return; }
 
       const nextCats = categories.map((c, i) => i === idx ? nextName : c);
-      await persistCategoriesToRtdb(nextCats);
+      try {
+        await persistCategoriesToRtdb(nextCats);
 
-      if (currentUser) {
-        const updates = {};
-        items.forEach(item => {
-          if (trimText(item.category) === oldName) {
-            const yr = getYear(item.date);
-            updates[`${BASE_PATH}/years/${yr}/items/${item.id}/category`] = nextName;
-            updates[`${BASE_PATH}/years/${yr}/items/${item.id}/updatedAt`] = new Date().toISOString();
-          }
-        });
-        if (Object.keys(updates).length) await update(ref(db), updates);
+        if (currentUser) {
+          const nowIso = new Date().toISOString();
+          const updates = {};
+          items.forEach(item => {
+            if (trimText(item.category) === oldName) {
+              const yr = getYear(item.date);
+              updates[`${BASE_PATH}/years/${yr}/items/${item.id}/category`] = nextName;
+              updates[`${BASE_PATH}/years/${yr}/items/${item.id}/updatedAt`] = nowIso;
+              item.category = nextName;
+              item.updatedAt = nowIso;
+            }
+          });
+          if (Object.keys(updates).length) await update(ref(db), updates);
+        }
+        if (snapshotBeforeEdit && trimText(snapshotBeforeEdit.category) === oldName) {
+          snapshotBeforeEdit = { ...snapshotBeforeEdit, category: nextName };
+        }
+        if (document.getElementById("fCategory").value === oldName) document.getElementById("fCategory").value = nextName;
+        renderList();
+        renderReport();
+        pushMemberPopupState();
+        toast(`'${oldName}' → '${nextName}'로 수정 및 일괄 치환되었습니다.`);
+      } catch (err) {
+        console.error(err);
+        toast(`카테고리 수정 실패: ${err.code || err.message}`);
       }
-      if (document.getElementById("fCategory").value === oldName) document.getElementById("fCategory").value = nextName;
-      toast(`'${oldName}' → '${nextName}'로 수정 및 일괄 치환되었습니다.`);
     };
 
     window.deleteCategoryItem = async (idx) => {
@@ -3362,11 +3405,16 @@
       if (!id || !currentUser || !confirm("이 업무 항목을 삭제할까요?")) return;
       const existing = items.find(i => i.id === id);
       const targetYear = getYear(existing?.date || subscribedYears[0] || new Date().getFullYear());
-      await remove(ref(db, `${BASE_PATH}/years/${targetYear}/items/${id}`));
-      delete uiHeights[id];
-      saveUiHeights();
-      resetFormDirectly();
-      toast("삭제되었습니다.");
+      try {
+        await remove(ref(db, `${BASE_PATH}/years/${targetYear}/items/${id}`));
+        delete uiHeights[id];
+        saveUiHeights();
+        resetFormDirectly();
+        toast("삭제되었습니다.");
+      } catch (err) {
+        console.error(err);
+        toast(`삭제 실패: ${err.code || err.message}`);
+      }
     });
     document.getElementById("btnNewItem").addEventListener("click", resetFormDirectly);
     document.getElementById("btnResetForm").addEventListener("click", resetFormDirectly);
@@ -3471,11 +3519,16 @@
       if (!currentUser) return;
       const year = document.getElementById("repYear").value || String(new Date().getFullYear());
       const text = normalizeReviewText(document.getElementById("nextYearPlan").value);
-      await set(ref(db, `${BASE_PATH}/years/${year}/plans`), { text, updatedBy: currentUser.email, updatedAt: new Date().toISOString() });
-      plansByYear[year] = text;
-      plans[year] = text;
-      renderReport();
-      toast("차년도 계획이 RTDB에 저장되었습니다.");
+      try {
+        await set(ref(db, `${BASE_PATH}/years/${year}/plans`), { text, updatedBy: currentUser.email, updatedAt: new Date().toISOString() });
+        plansByYear[year] = text;
+        plans[year] = text;
+        renderReport();
+        toast("차년도 계획이 RTDB에 저장되었습니다.");
+      } catch (err) {
+        console.error(err);
+        toast(`계획 저장 실패: ${err.code || err.message}`);
+      }
     });
     document.getElementById("btnCopyPpt").addEventListener("click", () => copyToClipboard(document.getElementById("pptDraft").textContent, "PPT 복사용 요약이 복사되었습니다."));
     document.getElementById("btnDownloadTxt").addEventListener("click", () => {
@@ -3530,7 +3583,7 @@
         parsed.items.forEach((it, idx) => {
           const id = it.id || `item-${Date.now()}-${idx}`;
           const itemYear = String(getYear(it.date) || fallbackYear);
-          if (!/^\d{4}$/.test(itemYear)) return;
+          if (!/^\d{4}$/.test(itemYear) || Number(itemYear) < MIN_ALLOWED_YEAR) return;
           if (!groupedByYear[itemYear]) groupedByYear[itemYear] = {};
           groupedByYear[itemYear][id] = { ...it, id };
         });
@@ -3557,7 +3610,7 @@
 
     document.getElementById("btnClearAll").addEventListener("click", async () => {
       const targetYear = document.getElementById("repYear").value || String(new Date().getFullYear());
-      if (!currentUser || !confirm(`${targetYear}년 RTDB 업무 데이터를 모두 삭제할까요?`)) return;
+      if (!currentUser || !confirm(`보고서 선택 연도(${targetYear}년) RTDB 업무 데이터를 모두 삭제할까요?`)) return;
       await remove(ref(db, `${BASE_PATH}/years/${targetYear}/items`));
       resetFormDirectly();
       toast(`${targetYear}년 업무 데이터가 초기화되었습니다.`);
