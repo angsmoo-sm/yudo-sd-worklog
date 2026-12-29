@@ -855,6 +855,33 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
+    .mail-status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: var(--surface-tint);
+      color: var(--muted);
+    }
+    .mail-status-badge.sent {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: #99f6e4;
+    }
+    .mail-status-badge.resend {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: #fcd34d;
+    }
+    button.mail-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+
     @media print {
       header, .toolbar, .tabs, .no-print, .toast, .modal-backdrop, .cal-popover, #authGate { display: none !important; }
       body { background: #fff; }
@@ -987,7 +1014,7 @@
                   <div class="row-2">
                     <div class="field">
                       <label for="fTitle">업무명 (프로젝트명) *</label>
-                      <input id="fTitle" required placeholder="예: 유로·게이트 선정 가이드 고도화 - AS 2026110315" />
+                      <input id="fTitle" required placeholder="예: 차세대 라인 제어 솔루션 개발" />
                     </div>
                     <div class="field">
                       <label for="fAuthor">Project Manager</label>
@@ -1017,15 +1044,15 @@
                   <div class="row-3">
                     <div class="field">
                       <label for="fVendor">업체명</label>
-                      <input id="fVendor" placeholder="예: 유도, 사내표준" />
+                      <input id="fVendor" placeholder="예: 진성산업, 내부표준" />
                     </div>
                     <div class="field">
                       <label for="fSystem">시스템</label>
-                      <input id="fSystem" placeholder="예: TINA AM 35 TVL" />
+                      <input id="fSystem" placeholder="예: HMI-v3, 비전검사기" />
                     </div>
                     <div class="field">
                       <label for="fSalesRep">영업사원 / 요청자</label>
-                      <input id="fSalesRep" placeholder="예: 홍길동 프로" />
+                      <input id="fSalesRep" placeholder="예: 홍길동 과장" />
                     </div>
                   </div>
                 </div>
@@ -1037,7 +1064,7 @@
                   <div class="row-4">
                     <div class="field">
                       <label for="fAmount">수주 금액 (원, KRW)</label>
-                      <input id="fAmount" type="text" inputmode="numeric" placeholder="예: 8,500,000" />
+                      <input id="fAmount" type="text" inputmode="numeric" placeholder="예: 85,000,000" />
                     </div>
                     <div class="field">
                       <label for="fAmountStatus">금액 구분</label>
@@ -1082,14 +1109,14 @@
                         <button type="button" class="mini" id="btnCopyFormFolderName">폴더명 복사</button>
                       </div>
                     </div>
-                    <input id="fFolder" tabindex="-1" placeholder="예: 2026.12.24 - 진성산업 - SAS 42 High Gate 개선 검토" />
+                    <input id="fFolder" tabindex="-1" placeholder="예: 2026.12.24 - 진성산업 - SAS 45 HIGH Gate 개선 검토" />
                   </div>
                   <div class="field">
                     <div class="field-label-row">
                       <label for="fFileName">파일명</label>
                       <button type="button" class="mini" id="btnCopyFormFileName">파일명 복사</button>
                     </div>
-                    <input id="fFileName" tabindex="-1" placeholder="예: SAS 42 High Gate 원인 분석 및 개선 방안.pptx" />
+                    <input id="fFileName" tabindex="-1" placeholder="예: YCtrl_v4_검토서_Rev2.pptx" />
                   </div>
                   <div class="field review-grow-field">
                     <label for="fReview">검토 내용 / 요약</label>
@@ -1108,6 +1135,8 @@
               <div class="form-actions">
                 <div class="actions-left">
                   <button type="button" class="danger" id="btnDeleteItem" style="display:none;">삭제</button>
+                  <button type="button" class="ghost mail-btn" id="btnSendMail" disabled>메일 발송</button>
+                  <span id="mailStatusBadge" class="mail-status-badge">미발송</span>
                 </div>
                 <div class="actions-right">
                   <button type="button" class="ghost" id="btnCancelForm">취소</button>
@@ -2100,10 +2129,22 @@
       memberPopupWin = null;
     }
 
+    const MAIL_LEADER_EMAIL = "bckim@yudoco.net";
+    const MAIL_CONFIG_STORAGE_KEY = "yudo_sol_dev_mail_cfg_v1";
+
+    function isLeaderAccount() {
+      const email = (currentUser?.email || "").trim().toLowerCase();
+      return email === MAIL_LEADER_EMAIL || normalizePmKey(currentAuthor) === "김범채 팀장";
+    }
+
     function formatPmWithPro(name) {
       const trimmed = trimText(name);
       if (!trimmed) return "";
       if (/^(미지정|미입력|없음|해당없음|n\/a|na|none)$/i.test(trimmed)) return trimmed;
+      const base = trimmed
+        .replace(/\s*(프로|님|씨|매니저|팀장|책임|선임|수석|과장|차장|부장|이사|상무|전무|대표)$/g, "")
+        .trim();
+      if (base === "김범채") return "김범채 팀장";
       if (/(프로|님|씨|매니저|팀장|책임|선임|수석|과장|차장|부장|이사|상무|전무|대표)$/.test(trimmed)) {
         return trimmed;
       }
@@ -2114,7 +2155,9 @@
       const trimmed = trimText(name);
       if (!trimmed) return "";
       if (/^(미지정|미입력|없음|해당없음|n\/a|na|none)$/i.test(trimmed)) return trimmed;
-      const base = trimmed.replace(/\s*(프로|님|씨|매니저|팀장|책임|선임|수석|과장|차장|부장|이사|상무|전무|대표)$/g, "").trim();
+      const base = trimmed
+        .replace(/\s*(프로|님|씨|매니저|팀장|책임|선임|수석|과장|차장|부장|이사|상무|전무|대표)$/g, "")
+        .trim();
       return formatPmWithPro(base || trimmed);
     }
 
@@ -2553,7 +2596,8 @@
           selectedId = latest.id;
           await attachYearSubscriptions(filterYearEl.value);
         } else {
-          renderList();
+          syncMailButtonAndBadge(null);
+      renderList();
         }
         openItemDirectly(latest);
         scrollCardIntoView(latest.id);
@@ -3315,6 +3359,7 @@
       formLogs = structuredClone(item.logs || []);
       updateFormLogSummary();
       applyItemReviewHeight(item.id);
+      syncMailButtonAndBadge(item);
       isFolderManualLocked = true;
     }
 
@@ -3701,6 +3746,189 @@
       resetFormDirectly();
       activateTab("manage");
       await attachYearSubscriptions(document.getElementById("filterYear").value || FILTER_MODE_ADJ_3Y);
+    });
+
+    function buildAuthorToEmailMap() {
+      const map = new Map();
+      Object.entries(EMAIL_TO_AUTHOR).forEach(([email, name]) => {
+        map.set(normalizePmKey(name), email.trim().toLowerCase());
+      });
+      return map;
+    }
+
+    function formatShortMailTime(isoStr) {
+      if (!isoStr) return "";
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return "";
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      return `${mm}/${dd} ${hh}:${mi}`;
+    }
+
+    function getMailStateInfo(mailMeta, currentPmNormalized) {
+      if (!mailMeta || !mailMeta.sent) {
+        return { state: "NONE", label: "미발송", cls: "" };
+      }
+      const sentFor = normalizePmKey(mailMeta.sentForAuthor || "");
+      if (currentPmNormalized && sentFor && sentFor !== currentPmNormalized) {
+        return { state: "RESEND_NEEDED", label: "재발송 필요", cls: "resend" };
+      }
+      const timeStr = formatShortMailTime(mailMeta.sentAt);
+      return {
+        state: "SENT",
+        label: timeStr ? `발송완료 (${timeStr})` : "발송완료",
+        cls: "sent"
+      };
+    }
+
+    function syncMailButtonAndBadge(item) {
+      const btn = document.getElementById("btnSendMail");
+      const badge = document.getElementById("mailStatusBadge");
+      if (!btn || !badge) return;
+      btn.disabled = !isLeaderAccount();
+      const currentPm = normalizePmKey(document.getElementById("fAuthor").value);
+      const info = getMailStateInfo(item?.mailMeta, currentPm);
+      badge.textContent = info.label;
+      badge.className = `mail-status-badge ${info.cls}`.trim();
+    }
+
+    function loadMailConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(MAIL_CONFIG_STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function ensureMailConfig() {
+      const saved = loadMailConfig();
+      let gasUrl = trimText(saved.gasUrl || "");
+      let token = trimText(saved.token || "");
+      if (!gasUrl) {
+        gasUrl = trimText(prompt("GAS 웹앱 URL을 입력하세요 (최초 1회 브라우저에 저장):") || "");
+        if (!gasUrl) return null;
+      }
+      if (!token) {
+        token = trimText(prompt("GAS 공유 토큰을 입력하세요 (최초 1회 브라우저에 저장):") || "");
+        if (!token) return null;
+      }
+      const cfg = { gasUrl, token };
+      localStorage.setItem(MAIL_CONFIG_STORAGE_KEY, JSON.stringify(cfg));
+      return cfg;
+    }
+
+    async function handleSendAssignMail() {
+      if (!currentUser || !isLeaderAccount()) {
+        toast("메일 발송은 김범채 팀장 계정만 사용할 수 있습니다.");
+        return;
+      }
+      const editId = trimText(document.getElementById("editId").value);
+      if (!editId) {
+        alert("먼저 업무를 저장한 뒤 메일을 발송해 주세요.");
+        return;
+      }
+      const existing = items.find(i => i.id === editId);
+      if (!existing) {
+        alert("저장된 업무 항목을 찾을 수 없습니다. 다시 선택 후 저장해 주세요.");
+        return;
+      }
+      const currentPm = normalizePmKey(document.getElementById("fAuthor").value);
+      const authorToEmail = buildAuthorToEmailMap();
+      const toEmail = authorToEmail.get(currentPm);
+      if (!currentPm || !toEmail) {
+        alert("등록된 팀원 PM이 아닙니다. Project Manager(담당자)를 확인해 주세요.");
+        document.getElementById("fAuthor").focus();
+        return;
+      }
+      const allTeamEmails = Array.from(
+        new Set(Object.keys(EMAIL_TO_AUTHOR).map(e => e.trim().toLowerCase()).filter(Boolean))
+      );
+      if (!allTeamEmails.includes(MAIL_LEADER_EMAIL)) allTeamEmails.push(MAIL_LEADER_EMAIL);
+      const ccEmails = allTeamEmails.filter(e => e !== toEmail);
+
+      const mailMeta = existing.mailMeta || null;
+      const prevPm = normalizePmKey(mailMeta?.sentForAuthor || "");
+      if (mailMeta?.sent) {
+        const confirmMsg = (prevPm && prevPm !== currentPm)
+          ? `담당자가 [${prevPm}]에서 [${currentPm}]으로 변경되었습니다.\n재발송하시겠습니까?`
+          : "이미 발송된 업무입니다. 다시 발송하시겠습니까?";
+        if (!confirm(confirmMsg)) return;
+      }
+      const cfg = ensureMailConfig();
+      if (!cfg) return;
+
+      const btn = document.getElementById("btnSendMail");
+      btn.disabled = true;
+      toast("메일 발송 요청 중...");
+      try {
+        const payload = {
+          token: cfg.token,
+          senderEmail: currentUser.email,
+          to: toEmail,
+          cc: ccEmails,
+          item: {
+            id: existing.id,
+            year: getYear(existing.date),
+            title: trimText(document.getElementById("fTitle").value) || existing.title,
+            author: currentPm,
+            category: document.getElementById("fCategory").value || existing.category,
+            date: document.getElementById("fDate").value || existing.date,
+            dueDate: document.getElementById("fDueDate").value || existing.dueDate || "",
+            vendor: trimText(document.getElementById("fVendor").value),
+            system: trimText(document.getElementById("fSystem").value),
+            salesRep: trimText(document.getElementById("fSalesRep").value),
+            status: document.getElementById("fStatus").value || existing.status,
+            progress: Number(document.getElementById("fProgress").value || 0),
+            amountText: formatAmount({
+              amount: parseAmountInput(document.getElementById("fAmount").value),
+              amountStatus: document.getElementById("fAmountStatus").value,
+              amountReason: trimText(document.getElementById("fAmountReason").value)
+            }),
+            folder: resolveItemFullPath(existing),
+            fileName: trimText(document.getElementById("fFileName").value),
+            review: normalizeReviewText(document.getElementById("fReview").value)
+          }
+        };
+        const res = await fetch(cfg.gasUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (!res.ok || !result?.ok) throw new Error(result?.error || `HTTP ${res.status}`);
+
+        const sentAt = result.sentAt || new Date().toISOString();
+        const targetYear = getYear(existing.date);
+        const nextMailMeta = {
+          sent: true,
+          sentAt,
+          sentBy: currentUser.email,
+          sentForAuthor: currentPm,
+          to: toEmail,
+          ccCount: ccEmails.length
+        };
+        await update(ref(db, `${BASE_PATH}/years/${targetYear}/items/${existing.id}`), {
+          mailMeta: nextMailMeta
+        });
+        existing.mailMeta = nextMailMeta;
+        syncMailButtonAndBadge(existing);
+        renderList();
+        toast(`메일 발송 완료 (수신: ${currentPm}, 참조 ${ccEmails.length}명)`);
+      } catch (err) {
+        console.error(err);
+        alert(`메일 발송 실패: ${err.message || err}`);
+      } finally {
+        btn.disabled = !isLeaderAccount();
+      }
+    }
+
+    document.getElementById("btnSendMail").addEventListener("click", handleSendAssignMail);
+    document.getElementById("fAuthor").addEventListener("input", () => {
+      const editId = document.getElementById("editId").value;
+      const existing = editId ? items.find(i => i.id === editId) : null;
+      syncMailButtonAndBadge(existing);
     });
 
     function escapeHtml(s) {
