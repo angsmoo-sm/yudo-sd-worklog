@@ -780,6 +780,19 @@
     }
     .modal-log-row:last-child { border-bottom: none; }
     .modal-log-row.editing { background: var(--accent-soft); }
+    .cat-list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--line-soft);
+      font-size: 13px;
+    }
+    .cat-list-row:last-child { border-bottom: none; }
+    .cat-list-name { font-weight: 700; color: var(--text); }
+    .cat-list-meta { font-size: 11.5px; color: var(--muted); }
+
 
     .report-box {
       white-space: pre-wrap;
@@ -879,6 +892,7 @@
               <button type="button" class="tab-btn" id="btnSettingsMenu" aria-expanded="false" aria-haspopup="menu">설정 ▾</button>
               <div class="nav-dropdown-menu" role="menu">
                 <button type="button" class="nav-dropdown-item" data-tab="report" role="menuitem">보고서 자동 생성</button>
+                <button type="button" class="nav-dropdown-item" id="btnOpenCategoryModal" role="menuitem">카테고리 관리</button>
                 <button type="button" class="nav-dropdown-item" data-tab="data" role="menuitem">데이터 백업/설정</button>
               </div>
             </div>
@@ -908,7 +922,7 @@
             <option value="Q4">4분기 (Q4)</option>
           </select>
           <select id="filterCategory" style="width:auto;">
-            <option value="ALL">전체 카테고리(5종)</option>
+            <option value="ALL">전체 카테고리</option>
           </select>
           <select id="filterStatus" style="width:auto;">
             <option value="ALL">전체 상태</option>
@@ -954,7 +968,7 @@
                   </div>
                   <div class="row-3">
                     <div class="field">
-                      <label for="fCategory">카테고리 (5종) *</label>
+                      <label for="fCategory">카테고리 *</label>
                       <select id="fCategory" required></select>
                     </div>
                     <div class="field">
@@ -1224,6 +1238,29 @@
     </div>
   </div>
 
+  <!-- 카테고리 관리 팝업 -->
+  <div class="modal-backdrop" id="categoryModalBackdrop" aria-hidden="true">
+    <div class="modal" style="width:min(540px, 100%);" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="categoryModalTitle">카테고리 관리</h3>
+          <div style="font-size:12px; color:var(--muted);">수정 시 기존 업무 일괄 치환 · 사용 중이면 수정 후 삭제 가능</div>
+        </div>
+        <button type="button" class="ghost" id="btnCloseCategoryModal">닫기</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input id="newCategoryInput" placeholder="새 카테고리명 입력 (Enter로 추가)" style="flex:1;" />
+          <button type="button" class="primary" id="btnAddCategory">추가</button>
+        </div>
+        <div id="categoryManageList" class="modal-log-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="primary" id="btnCloseCategoryModalFooter">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 비밀번호 변경 팝업 -->
   <div class="modal-backdrop" id="passwordModalBackdrop" aria-hidden="true">
     <div class="modal" style="width:min(440px, 100%);" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
@@ -1307,13 +1344,15 @@
       { key: "보류", label: "보류" }
     ];
 
-    const CATEGORIES = [
+    const DEFAULT_CATEGORIES = [
       "신규 시스템 개발",
       "신규 시장 검토·테스트",
       "수주 스페셜 기술 지원",
       "이슈 원인 분석·개선",
       "표준 도면 및 자료 관리"
     ];
+    let categories = [...DEFAULT_CATEGORIES];
+    let categorySub = null;
 
     const CATEGORY_CLASS_MAP = {
       "신규 시스템 개발": "cat-system",
@@ -1329,6 +1368,7 @@
     const DEFAULT_BASE_FOLDER_PATH = "U:\\솔루션 개발팀\\5. 일반\\001. 개인폴더\\017. 김상민\\001. Work";
     const HEIGHTS_KEY = "yudo_sol_dev_ui_heights_v1";
     const BASE_FOLDER_KEY = "yudo_sol_dev_base_folder_v1";
+    const CONFIG_CATEGORIES_PATH = `${BASE_PATH}/config/categories`;
     const DEFAULT_TITLE = "업무관리";
     const FILTER_MODE_ADJ_3Y = "ADJ_3Y";
     const MIN_ALLOWED_YEAR = 2026;
@@ -1435,14 +1475,48 @@
       return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
     }
 
-    function loadBaseFolderPath() {
-      const raw = trimText(localStorage.getItem(BASE_FOLDER_KEY) || "").replace(/[\\/]+$/, "");
-      return raw || DEFAULT_BASE_FOLDER_PATH;
+    function getUserStorageKey(email) {
+      const key = String(email || currentUser?.email || "guest").trim().toLowerCase().replace(/[^a-z0-9._@-]/g, "_");
+      return `${BASE_FOLDER_KEY}:${key}`;
     }
-    function saveBaseFolderPath(val) {
+    function getUserRtdbPath(email) {
+      const key = String(email || currentUser?.email || "guest").trim().toLowerCase().replace(/[.#$\[\]]/g, "_");
+      return `${BASE_PATH}/users/${key}/baseFolder`;
+    }
+    function loadBaseFolderPath(email) {
+      const userKey = getUserStorageKey(email);
+      const userRaw = trimText(localStorage.getItem(userKey) || "").replace(/[\\/]+$/, "");
+      if (userRaw) return userRaw;
+      const legacyRaw = trimText(localStorage.getItem(BASE_FOLDER_KEY) || "").replace(/[\\/]+$/, "");
+      if (legacyRaw && email) {
+        localStorage.setItem(userKey, legacyRaw);
+        return legacyRaw;
+      }
+      return DEFAULT_BASE_FOLDER_PATH;
+    }
+    function saveBaseFolderPath(val, email) {
       const cleaned = trimText(val).replace(/[\\/]+$/, "") || DEFAULT_BASE_FOLDER_PATH;
-      localStorage.setItem(BASE_FOLDER_KEY, cleaned);
+      localStorage.setItem(getUserStorageKey(email), cleaned);
       return cleaned;
+    }
+    async function syncBaseFolderFromRtdb(user) {
+      if (!user) return;
+      const localVal = loadBaseFolderPath(user.email);
+      baseFolderPath = localVal;
+      try {
+        const snap = await get(ref(db, getUserRtdbPath(user.email)));
+        if (snap.exists()) {
+          const remoteVal = trimText(snap.val() || "").replace(/[\\/]+$/, "");
+          if (remoteVal) {
+            baseFolderPath = remoteVal;
+            localStorage.setItem(getUserStorageKey(user.email), remoteVal);
+            return;
+          }
+        }
+        await set(ref(db, getUserRtdbPath(user.email)), localVal);
+      } catch (err) {
+        console.warn("사용자 기본경로 RTDB 동기화 실패:", err);
+      }
     }
     function loadUiHeights() { try { return JSON.parse(localStorage.getItem(HEIGHTS_KEY) || "{}"); } catch { return {}; } }
     function saveUiHeights() { localStorage.setItem(HEIGHTS_KEY, JSON.stringify(uiHeights)); }
@@ -2637,10 +2711,18 @@
     document.getElementById("btnResetBaseFolderDefault").addEventListener("click", () => {
       document.getElementById("baseFolderInput").value = DEFAULT_BASE_FOLDER_PATH;
     });
-    document.getElementById("btnSaveBaseFolder").addEventListener("click", () => {
-      baseFolderPath = saveBaseFolderPath(document.getElementById("baseFolderInput").value);
+    document.getElementById("btnSaveBaseFolder").addEventListener("click", async () => {
+      const email = currentUser?.email || "";
+      baseFolderPath = saveBaseFolderPath(document.getElementById("baseFolderInput").value, email);
+      if (currentUser) {
+        try {
+          await set(ref(db, getUserRtdbPath(email)), baseFolderPath);
+        } catch (err) {
+          console.warn("RTDB 기본경로 저장 실패:", err);
+        }
+      }
       closeBaseFolderModal();
-      toast("기본 경로가 저장되었습니다.");
+      toast("계정별 기본 경로가 저장되었습니다.");
     });
 
     document.getElementById("logModalBackdrop").addEventListener("click", e => { if (e.target.id === "logModalBackdrop") closeLogModal(); });
@@ -2783,15 +2865,189 @@
       }
     }
 
-    function initSelects() {
+    function detachCategorySubscription() {
+      if (categorySub) {
+        off(categorySub.ref, "value", categorySub.cb);
+        categorySub = null;
+      }
+    }
+
+    function refreshCategorySelects() {
       const fCat = document.getElementById("fCategory");
       const filterCat = document.getElementById("filterCategory");
+      if (!fCat || !filterCat) return;
+      const prevFormVal = fCat.value;
+      const prevFilterVal = filterCat.value;
+
       fCat.innerHTML = "";
-      filterCat.innerHTML = `<option value="ALL">전체 카테고리(5종)</option>`;
-      CATEGORIES.forEach(c => {
+      filterCat.innerHTML = `<option value="ALL">전체 카테고리(전체)</option>`;
+      categories.forEach(c => {
         fCat.add(new Option(c, c));
         filterCat.add(new Option(c, c));
       });
+
+      if (prevFormVal && categories.includes(prevFormVal)) {
+        fCat.value = prevFormVal;
+      } else if (categories.length) {
+        fCat.value = categories[0];
+      }
+      filterCat.value = (prevFilterVal === "ALL" || categories.includes(prevFilterVal)) ? prevFilterVal : "ALL";
+    }
+
+    function subscribeCategories() {
+      detachCategorySubscription();
+      const cRef = ref(db, CONFIG_CATEGORIES_PATH);
+      const cb = async (snap) => {
+        if (snap.exists()) {
+          const raw = snap.val();
+          const list = Array.isArray(raw) ? raw : Object.values(raw || {});
+          const cleaned = Array.from(new Set(list.map(v => trimText(v)).filter(Boolean)));
+          categories = cleaned.length ? cleaned : [...DEFAULT_CATEGORIES];
+        } else {
+          categories = [...DEFAULT_CATEGORIES];
+          if (currentUser) {
+            try { await set(cRef, categories); } catch {}
+          }
+        }
+        refreshCategorySelects();
+        renderList();
+        renderReport();
+        pushMemberPopupState();
+        if (document.getElementById("categoryModalBackdrop").classList.contains("open")) {
+          renderCategoryManageList();
+        }
+      };
+      onValue(cRef, cb);
+      categorySub = { ref: cRef, cb };
+    }
+
+    function countItemsUsingCategory(catName) {
+      return items.filter(i => trimText(i.category) === catName).length;
+    }
+
+    function renderCategoryManageList() {
+      const wrap = document.getElementById("categoryManageList");
+      if (!wrap) return;
+      if (!categories.length) {
+        wrap.innerHTML = `<div style="padding:12px; color:var(--muted);">등록된 카테고리가 없습니다.</div>`;
+        return;
+      }
+      wrap.innerHTML = categories.map((cat, idx) => {
+        const cnt = countItemsUsingCategory(cat);
+        return `
+          <div class="cat-list-row">
+            <div>
+              <div class="cat-list-name">${escapeHtml(cat)}</div>
+              <div class="cat-list-meta">사용 중인 업무: ${cnt}건</div>
+            </div>
+            <div style="display:inline-flex; gap:5px; flex-shrink:0;">
+              <button type="button" class="mini" onclick="renameCategoryPrompt(${idx})">수정</button>
+              <button type="button" class="mini danger" onclick="deleteCategoryItem(${idx})">삭제</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function persistCategoriesToRtdb(nextList) {
+      const cleaned = Array.from(new Set(nextList.map(v => trimText(v)).filter(Boolean)));
+      categories = cleaned.length ? cleaned : [...DEFAULT_CATEGORIES];
+      if (currentUser) {
+        await set(ref(db, CONFIG_CATEGORIES_PATH), categories);
+      }
+      refreshCategorySelects();
+      renderCategoryManageList();
+      renderList();
+      renderReport();
+      pushMemberPopupState();
+    }
+
+    window.renameCategoryPrompt = async (idx) => {
+      const oldName = categories[idx];
+      if (!oldName) return;
+      const nextRaw = prompt(`'${oldName}' 카테고리의 새 이름을 입력하세요.\n기존 업무의 카테고리 값도 함께 일괄 치환됩니다.`, oldName);
+      if (nextRaw === null) return;
+      const nextName = trimText(nextRaw);
+      if (!nextName) { toast("카테고리명을 입력해 주세요."); return; }
+      if (nextName === oldName) return;
+      if (categories.some((c, i) => i !== idx && c === nextName)) {
+        toast("이미 존재하는 카테고리명입니다.");
+        return;
+      }
+
+      const nextCats = categories.map((c, i) => i === idx ? nextName : c);
+      await persistCategoriesToRtdb(nextCats);
+
+      if (currentUser) {
+        const updates = {};
+        items.forEach(item => {
+          if (trimText(item.category) === oldName) {
+            const yr = getYear(item.date);
+            updates[`${BASE_PATH}/years/${yr}/items/${item.id}/category`] = nextName;
+            updates[`${BASE_PATH}/years/${yr}/items/${item.id}/updatedAt`] = new Date().toISOString();
+          }
+        });
+        if (Object.keys(updates).length) {
+          await update(ref(db), updates);
+        }
+      }
+      if (document.getElementById("fCategory").value === oldName) {
+        document.getElementById("fCategory").value = nextName;
+      }
+      toast(`'${oldName}' → '${nextName}'로 수정 및 일괄 치환되었습니다.`);
+    };
+
+    window.deleteCategoryItem = async (idx) => {
+      const targetName = categories[idx];
+      if (!targetName) return;
+      const usedCount = countItemsUsingCategory(targetName);
+      if (usedCount > 0) {
+        alert(`'${targetName}' 카테고리는 현재 ${usedCount}건의 업무에서 사용 중입니다.\n카테고리 수정 후 삭제 가능합니다.`);
+        return;
+      }
+      if (!confirm(`'${targetName}' 카테고리를 삭제할까요?`)) return;
+      const nextCats = categories.filter((_, i) => i !== idx);
+      await persistCategoriesToRtdb(nextCats);
+      toast(`'${targetName}' 카테고리가 삭제되었습니다.`);
+    };
+
+    function openCategoryModal() {
+      closeSettingsDropdown();
+      document.getElementById("newCategoryInput").value = "";
+      renderCategoryManageList();
+      document.getElementById("categoryModalBackdrop").classList.add("open");
+      syncModalBodyScrollLock();
+      document.getElementById("newCategoryInput").focus();
+    }
+    function closeCategoryModal() {
+      document.getElementById("categoryModalBackdrop").classList.remove("open");
+      syncModalBodyScrollLock();
+    }
+    document.getElementById("btnOpenCategoryModal").addEventListener("click", openCategoryModal);
+    document.getElementById("btnCloseCategoryModal").addEventListener("click", closeCategoryModal);
+    document.getElementById("btnCloseCategoryModalFooter").addEventListener("click", closeCategoryModal);
+    document.getElementById("categoryModalBackdrop").addEventListener("click", e => {
+      if (e.target.id === "categoryModalBackdrop") closeCategoryModal();
+    });
+    async function handleAddCategory() {
+      const input = document.getElementById("newCategoryInput");
+      const name = trimText(input.value);
+      if (!name) { toast("추가할 카테고리명을 입력해 주세요."); input.focus(); return; }
+      if (categories.includes(name)) { toast("이미 등록된 카테고리입니다."); return; }
+      await persistCategoriesToRtdb([...categories, name]);
+      input.value = "";
+      toast(`'${name}' 카테고리가 추가되었습니다.`);
+    }
+    document.getElementById("btnAddCategory").addEventListener("click", handleAddCategory);
+    document.getElementById("newCategoryInput").addEventListener("keydown", e => {
+      if (e.key === "Enter" && !isImeComposing(e)) {
+        e.preventDefault();
+        handleAddCategory();
+      }
+    });
+
+    function initSelects() {
+      refreshCategorySelects();
 
       const nowYear = new Date().getFullYear();
       const adjLabel = getAdj3YearsLabel(nowYear);
@@ -3197,7 +3453,7 @@
         </ul>
       `;
       const lines = [`■ (주)유도 솔루션 개발팀 보고서 (${periodLabel})`, `• 확정 수주 합계: ${sumFixed.toLocaleString("ko-KR")}원`, ""];
-      CATEGORIES.forEach(cat => {
+      categories.forEach(cat => {
         const list = scoped.filter(i => i.category === cat);
         lines.push(`[${cat}] (${list.length}건)`);
         if (!list.length) lines.push("  - 해당 기간 내역 없음");
@@ -3330,6 +3586,7 @@
     document.getElementById("btnLogout").addEventListener("click", async () => {
       closeMemberPopupWindow();
       detachYearSubscriptions();
+      detachCategorySubscription();
       await signOut(auth);
     });
 
@@ -3338,6 +3595,8 @@
       if (!user) {
         closeMemberPopupWindow();
         detachYearSubscriptions();
+        detachCategorySubscription();
+        baseFolderPath = DEFAULT_BASE_FOLDER_PATH;
         items = [];
         itemsByYear = {};
         plans = {};
@@ -3352,6 +3611,8 @@
       document.getElementById("userMeta").textContent = `${currentAuthor} (${user.email})`;
       document.getElementById("authGate").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
+      await syncBaseFolderFromRtdb(user);
+      subscribeCategories();
       initSelects();
       resetFormDirectly();
       activateTab("manage");
