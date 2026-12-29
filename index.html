@@ -1445,11 +1445,8 @@
     }
 
     function getAdj3YearsList(baseYearNum = new Date().getFullYear()) {
-      const raw = [baseYearNum - 1, baseYearNum, baseYearNum + 1]
-        .filter(y => y >= MIN_ALLOWED_YEAR);
-      const unique = Array.from(new Set(raw)).sort((a, b) => a - b);
-      if (!unique.length) return [String(MIN_ALLOWED_YEAR)];
-      return unique.map(String);
+      const center = Number(baseYearNum) || new Date().getFullYear();
+      return [center - 1, center, center + 1].map(String);
     }
 
     function getAdj3YearsLabel(baseYearNum = new Date().getFullYear()) {
@@ -1462,14 +1459,12 @@
     function getAvailableSingleYears(extraYears = []) {
       const nowYear = new Date().getFullYear();
       const setYears = new Set([
-        "2026",
-        "2027",
         ...getAdj3YearsList(nowYear),
         String(nowYear),
         ...extraYears.map(String)
       ]);
       return Array.from(setYears)
-        .filter(y => /^\d{4}$/.test(y) && Number(y) >= MIN_ALLOWED_YEAR)
+        .filter(y => /^\d{4}$/.test(y))
         .sort()
         .reverse();
     }
@@ -1583,10 +1578,10 @@
       itemsByYear = {};
       plansByYear = {};
       subscribedYears = Array.from(new Set(yearsToSub.map(String)))
-        .filter(y => Number(y) >= MIN_ALLOWED_YEAR)
+        .filter(y => /^\d{4}$/.test(y))
         .sort();
       if (!subscribedYears.length) {
-        subscribedYears = [String(Math.max(MIN_ALLOWED_YEAR, new Date().getFullYear()))];
+        subscribedYears = [String(new Date().getFullYear())];
       }
       setSyncPill(`${modeLabel} 동기화 중...`, true);
 
@@ -1627,8 +1622,8 @@
         try {
           const snap = await get(ref(db, `${BASE_PATH}/years`));
           const keys = snap.exists() ? Object.keys(snap.val() || {}) : [];
-          const mergedYears = Array.from(new Set([...keys, ...getAdj3YearsList(nowYear), "2026", "2027"]))
-            .filter(y => Number(y) >= MIN_ALLOWED_YEAR)
+          const mergedYears = Array.from(new Set([...keys, ...getAdj3YearsList(nowYear)]))
+            .filter(y => /^\d{4}$/.test(y))
             .sort();
           subscribeYearsList(mergedYears, "전체 연도");
         } catch {
@@ -2225,34 +2220,56 @@
       arr.push('<span class="badge status-total">총 ' + t + '건</span>');
       return '<div class="summary-stack">' + arr.join("") + '</div>';
     }
-    function render() {
-      const { year, adjLabel, period, members, items } = latestPayload;
-      const yearSel = document.getElementById("yearSel");
-      const periodSel = document.getElementById("periodSel");
-      const payloadYears = Array.isArray(latestPayload.years) ? latestPayload.years : [];
-      const singleYears = Array.from(new Set([
-        "2026",
-        "2027",
-        ...payloadYears,
-        year
+    let isSyncingFromHost = false;
+
+    function buildYearOptions(payload) {
+      if (Array.isArray(payload.yearOptions) && payload.yearOptions.length) {
+        return payload.yearOptions;
+      }
+      const adjLabel = payload.adjLabel || "26Y~27Y";
+      const years = Array.from(new Set([
+        ...(Array.isArray(payload.years) ? payload.years : []),
+        String(payload.year || "")
       ]))
         .map(String)
-        .filter(y => /^\d{4}$/.test(y) && Number(y) >= 2026)
+        .filter(y => /^\d{4}$/.test(y))
         .sort()
         .reverse();
-      const opts = [
-        '<option value="ADJ_3Y">' + esc(adjLabel || "26Y~27Y") + '</option>',
-        '<option value="ALL">전체 연도</option>',
-        ...singleYears.map(y => '<option value="' + y + '">' + y + '년</option>')
+      return [
+        { value: "ADJ_3Y", label: adjLabel },
+        { value: "ALL", label: "전체 연도" },
+        ...years.map(y => ({ value: y, label: y + "년" }))
       ];
-      const nextHtml = opts.join("");
-      if (yearSel.innerHTML !== nextHtml) yearSel.innerHTML = nextHtml;
-      yearSel.value = singleYears.includes(year) || year === "ALL" ? year : "ADJ_3Y";
+    }
 
-      const isMultiYear = yearSel.value === "ADJ_3Y" || yearSel.value === "ALL";
-      periodSel.disabled = isMultiYear;
-      const effectivePeriod = isMultiYear ? "ALL" : (period || "ALL");
-      periodSel.value = effectivePeriod;
+    function render() {
+      const { adjLabel, period, members, items } = latestPayload;
+      const year = String(latestPayload.year ?? "ADJ_3Y");
+      const yearSel = document.getElementById("yearSel");
+      const periodSel = document.getElementById("periodSel");
+      const yearOptions = buildYearOptions(latestPayload);
+      const validValues = new Set(yearOptions.map(o => String(o.value)));
+      const nextHtml = yearOptions
+        .map(o => '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>')
+        .join("");
+
+      isSyncingFromHost = true;
+      try {
+        if (yearSel.innerHTML !== nextHtml) {
+          yearSel.innerHTML = nextHtml;
+        }
+        const targetYear = validValues.has(year) ? year : "ADJ_3Y";
+        if (yearSel.value !== targetYear) {
+          yearSel.value = targetYear;
+        }
+
+        const isMultiYear = targetYear === "ADJ_3Y" || targetYear === "ALL";
+        periodSel.disabled = isMultiYear;
+        const effectivePeriod = isMultiYear ? "ALL" : String(period || "ALL");
+        periodSel.value = effectivePeriod;
+      } finally {
+        isSyncingFromHost = false;
+      }
 
       const yearText = yearSel.value === "ADJ_3Y"
         ? "3개년 (" + (adjLabel || "26Y~27Y") + ")"
@@ -2305,7 +2322,8 @@
       }
     });
     document.getElementById("yearSel").addEventListener("change", (e) => {
-      const yr = e.target.value;
+      if (isSyncingFromHost) return;
+      const yr = String(e.target.value);
       const isMulti = yr === "ADJ_3Y" || yr === "ALL";
       const pSel = document.getElementById("periodSel");
       if (isMulti) pSel.value = "ALL";
@@ -2380,17 +2398,26 @@
         };
       });
       const today = getLocalTodayStr();
+      const adjLabel = getAdj3YearsLabel(nowYear);
       const availableYears = getAvailableSingleYears([
+        String(nowYear + 1),
         ...subscribedYears,
         ...items.map(i => getYear(i.date)),
-        year
+        String(year)
       ]);
+      const yearOptions = [
+        { value: FILTER_MODE_ADJ_3Y, label: adjLabel },
+        { value: "ALL", label: "전체 연도" },
+        ...availableYears.map(y => ({ value: String(y), label: `${y}년` }))
+      ];
       memberPopupWin.postMessage({
         type: "STATE_SYNC",
         payload: {
-          year,
+          year: String(year),
           years: availableYears,
-          adjLabel: getAdj3YearsLabel(nowYear),
+          adjYears: Array.from(adjYears),
+          yearOptions,
+          adjLabel,
           period,
           todayYear: getYear(today),
           todayQuarter: getQuarter(today),
@@ -3047,7 +3074,7 @@
 
       repYear.innerHTML = "";
       singleYears.forEach(y => repYear.add(new Option(`${y}년`, y)));
-      repYear.value = String(Math.max(MIN_ALLOWED_YEAR, nowYear));
+      repYear.value = String(nowYear);
 
       document.getElementById("fDate").value = getLocalTodayStr();
       syncAuthorFilterOptions();
@@ -3502,7 +3529,7 @@
         parsed.items.forEach((it, idx) => {
           const id = it.id || `item-${Date.now()}-${idx}`;
           const itemYear = String(getYear(it.date) || fallbackYear);
-          if (Number(itemYear) < MIN_ALLOWED_YEAR) return;
+          if (!/^\d{4}$/.test(itemYear)) return;
           if (!groupedByYear[itemYear]) groupedByYear[itemYear] = {};
           groupedByYear[itemYear][id] = { ...it, id };
         });
