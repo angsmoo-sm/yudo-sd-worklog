@@ -620,8 +620,156 @@
     .mail-status-badge.resend { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
     button.mail-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
+
+    /* 개인 메모 사이드바 (본인 전용 To-Do 드로어) */
+    .memo-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.22);
+      z-index: 44;
+      display: none;
+    }
+    .memo-drawer-backdrop.open { display: block; }
+    .memo-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(410px, 94vw);
+      height: 100vh;
+      background: var(--surface);
+      border-left: 1px solid var(--line);
+      box-shadow: -10px 0 28px rgba(15, 23, 42, 0.14);
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+    }
+    .memo-drawer.open { transform: translateX(0); }
+    .memo-drawer-head {
+      padding: 13px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .memo-drawer-head h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--text); }
+    .memo-drawer-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .memo-drawer-form {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line-soft);
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .memo-drawer-form textarea { min-height: 62px; max-height: 160px; font-size: 12.5px; }
+    .memo-drawer-toolbar {
+      padding: 8px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .memo-drawer-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .memo-item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--accent-2);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      box-shadow: var(--shadow-sm);
+      cursor: grab;
+      transition: opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+    .memo-item:active { cursor: grabbing; }
+    .memo-item.dragging { opacity: 0.45; box-shadow: var(--shadow-md); }
+    .memo-item.drag-over-top { box-shadow: inset 0 3px 0 0 var(--accent-2), var(--shadow-sm); }
+    .memo-item.drag-over-bottom { box-shadow: inset 0 -3px 0 0 var(--accent-2), var(--shadow-sm); }
+    .memo-item.done {
+      border-left-color: #94a3b8;
+      background: var(--surface-2);
+      opacity: 0.72;
+    }
+    .memo-item-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+    .memo-item-top input[type="checkbox"] {
+      width: auto;
+      margin: 3px 0 0;
+      accent-color: var(--accent-2);
+      cursor: pointer;
+    }
+    .memo-item-title {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .memo-item.done .memo-item-title { text-decoration: line-through; color: var(--muted); }
+    .memo-item-review {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: pre-line;
+      padding-left: 20px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .memo-item-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-left: 20px;
+      margin-top: 2px;
+    }
+    .memo-item-date { font-size: 11px; color: #64748b; }
+    .memo-count-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      margin-left: 4px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .memo-empty {
+      padding: 18px 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: var(--surface-2);
+    }
+
     @media print {
-      header, .toolbar, .tabs, .no-print, .toast, .modal-backdrop, .cal-popover, #authGate { display: none !important; }
+      header, .toolbar, .tabs, .no-print, .toast, .modal-backdrop, .cal-popover, .memo-drawer, .memo-drawer-backdrop, #authGate { display: none !important; }
       body { background: #fff; }
       main { max-width: 100%; padding: 0; }
       .panel { display: none !important; }
@@ -677,6 +825,7 @@
         </div>
         <div class="header-right">
           <span id="userMeta" class="user-meta"></span>
+          <button type="button" class="ghost" id="btnOpenPersonalMemo">개인 메모<span id="personalMemoCount" class="memo-count-badge hidden">0</span></button>
           <button type="button" class="ghost" id="btnOpenPasswordModal">비밀번호 변경</button>
           <button type="button" class="ghost" id="btnLogout">로그아웃</button>
           <nav class="tabs" role="tablist">
@@ -1122,6 +1271,33 @@
       </div>
     </div>
   </div>
+
+  
+  <div class="memo-drawer-backdrop" id="personalMemoBackdrop"></div>
+  <aside class="memo-drawer" id="personalMemoDrawer" aria-label="개인 메모 사이드바" aria-hidden="true">
+    <div class="memo-drawer-head">
+      <div>
+        <h3>개인 메모</h3>
+        <div class="memo-drawer-sub">업무 등록 전 간단한 메모 · 본인 계정에서만 열람</div>
+      </div>
+      <button type="button" class="ghost" id="btnClosePersonalMemo">닫기</button>
+    </div>
+    <div class="memo-drawer-form">
+      <input id="pmTitleInput" placeholder="업무 제목 (Enter로 빠르게 추가)" />
+      <textarea id="pmReviewInput" placeholder="검토 사항 (선택 입력)"></textarea>
+      <div style="display:flex; justify-content:flex-end; align-items:center; gap:6px;">
+        <button type="button" class="primary" id="btnAddPersonalMemo">추가</button>
+      </div>
+    </div>
+    <div class="memo-drawer-toolbar">
+      <span id="pmSummaryText">미완료 0건 · 전체 0건</span>
+      <label class="check-inline" style="padding:0;">
+        <input type="checkbox" id="pmHideDone" />
+        완료 숨김
+      </label>
+    </div>
+    <div class="memo-drawer-list" id="personalMemoList"></div>
+  </aside>
 
   <div class="toast" id="toast"></div>
 
@@ -1945,6 +2121,7 @@
         if (calPopover.classList.contains("open")) { closeCalendarPopover(); return; }
         const openModal = document.querySelector(".modal-backdrop.open");
         if (openModal) { openModal.classList.remove("open"); syncModalBodyScrollLock(); }
+        closePersonalMemoDrawer();
         closeSettingsDropdown();
       }
     });
@@ -2540,12 +2717,12 @@
       try { await sendPasswordResetEmail(auth, email); msgEl.className = "auth-msg ok"; msgEl.textContent = `${email}로 재설정 메일을 발송했습니다.`; }
       catch (err) { msgEl.className = "auth-msg err"; msgEl.textContent = `발송 실패: ${err.code || err.message}`; }
     });
-    document.getElementById("btnLogout").addEventListener("click", async () => { closeMemberPopupWindow(); detachYearSubscriptions(); detachCategorySubscription(); await signOut(auth); });
+    document.getElementById("btnLogout").addEventListener("click", async () => { closeMemberPopupWindow(); detachYearSubscriptions(); detachCategorySubscription(); detachPersonalMemoSubscription(); await signOut(auth); });
 
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       if (!user) {
-        closeMemberPopupWindow(); detachYearSubscriptions(); detachCategorySubscription();
+        closeMemberPopupWindow(); detachYearSubscriptions(); detachCategorySubscription(); detachPersonalMemoSubscription();
         baseFolderPath = DEFAULT_BASE_FOLDER_PATH; items = []; itemsByYear = {}; plans = {}; plansByYear = {};
         document.getElementById("appShell").classList.add("hidden"); document.getElementById("authGate").classList.remove("hidden"); return;
       }
@@ -2553,7 +2730,7 @@
       currentAuthor = EMAIL_TO_AUTHOR[emailKey] || DEFAULT_AUTHOR; pmManualEdited = false;
       document.getElementById("userMeta").textContent = `${currentAuthor} (${user.email})`;
       document.getElementById("authGate").classList.add("hidden"); document.getElementById("appShell").classList.remove("hidden");
-      await syncBaseFolderFromRtdb(user); subscribeCategories(); initSelects(); resetFormDirectly(); activateTab("manage");
+      await syncBaseFolderFromRtdb(user); subscribeCategories(); subscribePersonalMemos(user); initSelects(); resetFormDirectly(); activateTab("manage");
       await attachYearSubscriptions(document.getElementById("filterYear").value || FILTER_MODE_ADJ_3Y);
     });
 
@@ -2647,7 +2824,301 @@
     document.getElementById("btnConfirmSendMail").addEventListener("click", confirmSendAssignMail);
     document.getElementById("mailModalBackdrop").addEventListener("click", e => { if (e.target.id === "mailModalBackdrop") closeMailModal(); });
     document.getElementById("fAuthor").addEventListener("input", () => { const editId = document.getElementById("editId").value; syncMailButtonAndBadge(editId ? items.find(i => i.id === editId) : null); });
-    function escapeHtml(s) { return String(s ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;"); }
+
+    /* ===================== 개인 메모 사이드바 (본인 전용) ===================== */
+    let personalMemos = [];
+    let personalMemoSub = null;
+
+    function getUserPersonalMemosPath(email) {
+      const key = String(email || currentUser?.email || "guest").trim().toLowerCase().replace(/[.#$\[\]]/g, "_");
+      return `${BASE_PATH}/users/${key}/personalMemos`;
+    }
+
+    function detachPersonalMemoSubscription() {
+      if (personalMemoSub) {
+        off(personalMemoSub.ref, "value", personalMemoSub.cb);
+        personalMemoSub = null;
+      }
+    }
+
+    function subscribePersonalMemos(user) {
+      detachPersonalMemoSubscription();
+      if (!user) {
+        personalMemos = [];
+        renderPersonalMemos();
+        return;
+      }
+      const mRef = ref(db, getUserPersonalMemosPath(user.email));
+      const cb = (snap) => {
+        if (!snap.exists()) {
+          personalMemos = [];
+        } else {
+          const val = snap.val() || {};
+          personalMemos = Object.entries(val).map(([id, item]) => ({
+            id,
+            title: trimText(item?.title || ""),
+            review: String(item?.review || ""),
+            done: Boolean(item?.done),
+            order: typeof item?.order === "number" ? item.order : null,
+            createdAt: item?.createdAt || "",
+            updatedAt: item?.updatedAt || ""
+          })).sort((a, b) => {
+            if (a.done !== b.done) return a.done ? 1 : -1;
+            const ao = a.order, bo = b.order;
+            if (ao !== null && bo !== null && ao !== bo) return ao - bo;
+            if (ao !== null && bo === null) return -1;
+            if (ao === null && bo !== null) return 1;
+            return (a.createdAt || "").localeCompare(b.createdAt || "");
+          });
+        }
+        renderPersonalMemos();
+      };
+      onValue(mRef, cb, (err) => {
+        console.warn("개인 메모 구독 실패:", err);
+      });
+      personalMemoSub = { ref: mRef, cb };
+    }
+
+    function updatePersonalMemoCountBadge() {
+      const badge = document.getElementById("personalMemoCount");
+      if (!badge) return;
+      const openCount = personalMemos.filter(m => !m.done).length;
+      badge.textContent = String(openCount);
+      badge.classList.toggle("hidden", openCount === 0);
+    }
+
+    function formatMemoDate(isoStr) {
+      if (!isoStr) return "";
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return "";
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function renderPersonalMemos() {
+      updatePersonalMemoCountBadge();
+      const wrap = document.getElementById("personalMemoList");
+      const summary = document.getElementById("pmSummaryText");
+      const hideDone = document.getElementById("pmHideDone")?.checked;
+      if (!wrap || !summary) return;
+
+      const openCount = personalMemos.filter(m => !m.done).length;
+      summary.textContent = `미완료 ${openCount}건 · 전체 ${personalMemos.length}건`;
+
+      const list = hideDone ? personalMemos.filter(m => !m.done) : personalMemos;
+      if (!list.length) {
+        wrap.innerHTML = `<div class="memo-empty">${personalMemos.length ? "미완료 메모가 없습니다." : "업무 등록 전 간단한 내용을 위에 메모해 보세요."}</div>`;
+        return;
+      }
+
+      wrap.innerHTML = list.map(m => `
+        <div class="memo-item ${m.done ? "done" : ""}" draggable="true" data-memo-id="${escapeHtml(m.id)}" data-memo-done="${m.done ? "1" : "0"}">
+          <div class="memo-item-top">
+            <input type="checkbox" ${m.done ? "checked" : ""} onchange="togglePersonalMemo('${escapeHtml(m.id)}', this.checked)" aria-label="완료 체크" />
+            <div class="memo-item-title">${escapeHtml(m.title)}</div>
+          </div>
+          ${trimText(m.review) ? `<div class="memo-item-review">${escapeHtml(m.review)}</div>` : ""}
+          <div class="memo-item-foot">
+            <span class="memo-item-date">${escapeHtml(formatMemoDate(m.createdAt))}</span>
+            <div style="display:inline-flex; gap:5px;">
+              <button type="button" class="mini" onclick="promotePersonalMemoToTask('${escapeHtml(m.id)}')">업무로 등록</button>
+              <button type="button" class="mini danger" onclick="deletePersonalMemo('${escapeHtml(m.id)}')">삭제</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+      bindPersonalMemoDragEvents();
+    }
+
+    let draggingMemoId = null;
+    let draggingMemoDone = null;
+
+    function clearMemoDragHighlights() {
+      document.querySelectorAll("#personalMemoList .memo-item").forEach(el => {
+        el.classList.remove("dragging", "drag-over-top", "drag-over-bottom");
+      });
+    }
+
+    function bindPersonalMemoDragEvents() {
+      const wrap = document.getElementById("personalMemoList");
+      if (!wrap) return;
+      wrap.querySelectorAll(".memo-item").forEach(card => {
+        card.addEventListener("dragstart", (e) => {
+          if (e.target.closest("button, input")) {
+            e.preventDefault();
+            return;
+          }
+          draggingMemoId = card.dataset.memoId;
+          draggingMemoDone = card.dataset.memoDone;
+          card.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+          try { e.dataTransfer.setData("text/plain", draggingMemoId); } catch {}
+        });
+
+        card.addEventListener("dragend", () => {
+          draggingMemoId = null;
+          draggingMemoDone = null;
+          clearMemoDragHighlights();
+        });
+
+        card.addEventListener("dragover", (e) => {
+          if (!draggingMemoId || card.dataset.memoId === draggingMemoId) return;
+          if (card.dataset.memoDone !== draggingMemoDone) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          const rect = card.getBoundingClientRect();
+          const isTop = e.clientY < rect.top + rect.height / 2;
+          card.classList.toggle("drag-over-top", isTop);
+          card.classList.toggle("drag-over-bottom", !isTop);
+        });
+
+        card.addEventListener("dragleave", () => {
+          card.classList.remove("drag-over-top", "drag-over-bottom");
+        });
+
+        card.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          const targetId = card.dataset.memoId;
+          if (!draggingMemoId || !targetId || targetId === draggingMemoId) {
+            clearMemoDragHighlights();
+            return;
+          }
+          if (card.dataset.memoDone !== draggingMemoDone) {
+            clearMemoDragHighlights();
+            return;
+          }
+          const rect = card.getBoundingClientRect();
+          const insertBefore = e.clientY < rect.top + rect.height / 2;
+          const sameDone = draggingMemoDone === "1";
+          const group = personalMemos.filter(m => m.done === sameDone);
+          const fromIdx = group.findIndex(m => m.id === draggingMemoId);
+          if (fromIdx < 0) { clearMemoDragHighlights(); return; }
+          const [moved] = group.splice(fromIdx, 1);
+          let toIdx = group.findIndex(m => m.id === targetId);
+          if (toIdx < 0) { clearMemoDragHighlights(); return; }
+          if (!insertBefore) toIdx += 1;
+          group.splice(toIdx, 0, moved);
+
+          clearMemoDragHighlights();
+          if (!currentUser) return;
+          const basePath = getUserPersonalMemosPath(currentUser.email);
+          const updates = {};
+          const nowIso = new Date().toISOString();
+          group.forEach((m, idx) => {
+            m.order = idx;
+            updates[`${basePath}/${m.id}/order`] = idx;
+            updates[`${basePath}/${m.id}/updatedAt`] = nowIso;
+          });
+          personalMemos = [
+            ...personalMemos.filter(m => !m.done).sort((a, b) => (a.order ?? 999999) - (b.order ?? 999999)),
+            ...personalMemos.filter(m => m.done).sort((a, b) => (a.order ?? 999999) - (b.order ?? 999999))
+          ];
+          renderPersonalMemos();
+          try {
+            await update(ref(db), updates);
+          } catch (err) {
+            console.error(err);
+            toast(`순서 저장 실패: ${err.code || err.message}`);
+          }
+        });
+      });
+    }
+
+    function openPersonalMemoDrawer() {
+      document.getElementById("personalMemoBackdrop").classList.add("open");
+      const drawer = document.getElementById("personalMemoDrawer");
+      drawer.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
+      document.getElementById("pmTitleInput").focus();
+    }
+
+    function closePersonalMemoDrawer() {
+      document.getElementById("personalMemoBackdrop").classList.remove("open");
+      const drawer = document.getElementById("personalMemoDrawer");
+      drawer.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
+    }
+
+    async function addPersonalMemo() {
+      if (!currentUser) return;
+      const titleEl = document.getElementById("pmTitleInput");
+      const reviewEl = document.getElementById("pmReviewInput");
+      const title = trimText(titleEl.value);
+      if (!title) {
+        toast("업무 제목을 입력해 주세요.");
+        titleEl.focus();
+        return;
+      }
+      const review = normalizeReviewText(reviewEl.value);
+      const id = `pm-${Date.now()}`;
+      const nowIso = new Date().toISOString();
+      const openMemos = personalMemos.filter(m => !m.done);
+      const maxOrder = openMemos.reduce((max, m, idx) => {
+        const val = typeof m.order === "number" ? m.order : idx;
+        return val > max ? val : max;
+      }, -1);
+      const nextOrder = maxOrder + 1;
+      try {
+        await set(ref(db, `${getUserPersonalMemosPath(currentUser.email)}/${id}`), {
+          title, review, done: false, order: nextOrder, createdAt: nowIso, updatedAt: nowIso
+        });
+        titleEl.value = "";
+        reviewEl.value = "";
+        titleEl.focus();
+      } catch (err) {
+        console.error(err);
+        toast(`메모 저장 실패: ${err.code || err.message}`);
+      }
+    }
+
+    window.togglePersonalMemo = async (id, checked) => {
+      if (!currentUser || !id) return;
+      try {
+        await update(ref(db, `${getUserPersonalMemosPath(currentUser.email)}/${id}`), {
+          done: Boolean(checked), updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.error(err);
+        toast(`상태 변경 실패: ${err.code || err.message}`);
+      }
+    };
+
+    window.deletePersonalMemo = async (id) => {
+      if (!currentUser || !id) return;
+      try {
+        await remove(ref(db, `${getUserPersonalMemosPath(currentUser.email)}/${id}`));
+        toast("개인 메모가 삭제되었습니다.");
+      } catch (err) {
+        console.error(err);
+        toast(`메모 삭제 실패: ${err.code || err.message}`);
+      }
+    };
+
+    window.promotePersonalMemoToTask = (id) => {
+      const m = personalMemos.find(x => x.id === id);
+      if (!m) return;
+      closePersonalMemoDrawer();
+      activateTab("manage");
+      resetFormDirectly();
+      document.getElementById("fTitle").value = m.title;
+      document.getElementById("fReview").value = m.review || "";
+      syncFolderPreviewIfAuto();
+      document.getElementById("fTitle").focus();
+      toast("메모 내용을 신규 업무 입력 폼에 채웠습니다.");
+    };
+
+    document.getElementById("btnOpenPersonalMemo").addEventListener("click", openPersonalMemoDrawer);
+    document.getElementById("btnClosePersonalMemo").addEventListener("click", closePersonalMemoDrawer);
+    document.getElementById("personalMemoBackdrop").addEventListener("click", closePersonalMemoDrawer);
+    document.getElementById("btnAddPersonalMemo").addEventListener("click", addPersonalMemo);
+    document.getElementById("pmHideDone").addEventListener("change", renderPersonalMemos);
+    document.getElementById("pmTitleInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !isImeComposing(e)) {
+        e.preventDefault();
+        addPersonalMemo();
+      }
+    });
+
+        function escapeHtml(s) { return String(s ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;"); }
   </script>
 </body>
 </html>
