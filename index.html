@@ -620,8 +620,168 @@
       background: var(--surface-tint); color: var(--muted);
     }
     .mail-status-badge.sent { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-line); }
+    
+    .mail-recip-box {
+      background: var(--surface-2);
+      border: 1px solid var(--line-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mail-recip-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mail-recip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .mail-recip-count {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .mail-check-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mail-check-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .mail-check-chip input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--accent-2);
+      cursor: pointer;
+    }
+    .mail-check-chip.checked {
+      background: var(--accent-soft);
+      border-color: #93c5fd;
+      color: var(--accent);
+    }
+    .mail-ext-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .mail-ext-row input {
+      flex: 1;
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+    .mail-ext-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .mail-ext-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      border: 1px solid var(--line);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .mail-ext-chip button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 2px;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .mail-ext-chip button:hover {
+      color: #b91c1c;
+      background: transparent;
+    }
+
     .mail-status-badge.resend { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
     button.mail-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* 메일 발송 팝업: 전체 높이 확장 + 상단 여백 슬림화 + 메일 내용 영역 확대 */
+    #mailModalBackdrop { padding: 8px 16px; }
+    #mailModalBackdrop .modal {
+      width: min(860px, 100%);
+      height: min(96vh, 980px);
+      max-height: 96vh;
+    }
+    #mailModalBackdrop .modal-header {
+      padding: 8px 14px;
+    }
+    #mailModalBackdrop .modal-body {
+      padding: 8px 14px;
+      gap: 7px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    #mailModalBackdrop .modal-footer {
+      padding: 8px 14px;
+    }
+    #mailModalBackdrop .mail-recip-box {
+      padding: 7px 10px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    #mailModalBackdrop .mail-recip-group {
+      gap: 4px;
+    }
+    #mailModalBackdrop .mail-check-grid {
+      gap: 4px;
+    }
+    #mailModalBackdrop .mail-check-chip {
+      padding: 3px 8px;
+      font-size: 11.5px;
+    }
+    #mailModalBackdrop .mail-ext-row input {
+      padding: 4px 8px;
+      font-size: 11.5px;
+    }
+    #mailModalNotice {
+      padding: 5px 9px !important;
+      font-size: 12px !important;
+      flex-shrink: 0;
+    }
+    #mailModalBackdrop .mail-body-field {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    #mailModalRequest {
+      flex: 1;
+      min-height: 260px;
+      max-height: none;
+      height: 100%;
+      line-height: 1.48;
+      resize: vertical;
+    }
 
 
     /* 개인 메모 사이드바 (본인 전용 To-Do 드로어) */
@@ -1237,7 +1397,7 @@
   </div>
 
   <div class="modal-backdrop" id="mailModalBackdrop" aria-hidden="true">
-    <div class="modal" style="width:min(840px, 100%);" role="dialog" aria-modal="true" aria-labelledby="mailModalTitle">
+    <div class="modal" style="width:min(860px, 100%);" role="dialog" aria-modal="true" aria-labelledby="mailModalTitle">
       <div class="modal-header">
         <div>
           <h3 id="mailModalTitle">업무 배정 메일 발송</h3>
@@ -1247,25 +1407,52 @@
       </div>
       <div class="modal-body">
         <div id="mailModalNotice" style="display:none; padding:8px 10px; border-radius:7px; background:var(--warn-soft); border:1px solid var(--warn-line); color:var(--warn); font-size:12.5px; font-weight:600;"></div>
-        <div style="background:var(--surface-2); border:1px solid var(--line-soft); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:8px;">
-          <div style="display:flex; flex-direction:column; gap:4px; font-size:12.5px; line-height:1.45;">
-            <div><strong>수신(To):</strong> <span id="mailModalTo">-</span></div>
-            <div><strong>참조(CC):</strong> <span id="mailModalCc">-</span></div>
+
+        <div class="mail-recip-box">
+          <div class="mail-recip-group">
+            <div class="mail-recip-head">
+              <span>수신(To)</span>
+              <span id="mailToCountText" class="mail-recip-count">0명 선택</span>
+            </div>
+            <div id="mailToTeamList" class="mail-check-grid"></div>
+            <div class="mail-ext-row">
+              <input id="mailToExtInput" type="email" placeholder="팀 외 수신 이메일 추가 (Enter 또는 추가 버튼, 이번 발송 전용)" />
+              <button type="button" class="mini" id="btnAddMailToExt">추가</button>
+            </div>
+            <div id="mailToExtChips" class="mail-ext-chips"></div>
           </div>
-          <div style="display:flex; flex-direction:column; gap:8px; padding-top:8px; border-top:1px dashed var(--line);">
-            <div style="background:#fff; border:1px solid var(--line-soft); border-left:3px solid var(--accent-2); border-radius:7px; padding:7px 10px;">
-              <div style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:2px;">업무명</div>
+
+          <div class="mail-recip-group" style="padding-top:8px; border-top:1px dashed var(--line);">
+            <div class="mail-recip-head">
+              <span>참조(CC) <span style="font-size:11px; font-weight:500; color:var(--muted);">· 수신과 중복 시 참조에서 자동 제외</span></span>
+              <span id="mailCcCountText" class="mail-recip-count">0명 선택</span>
+            </div>
+            <div id="mailCcTeamList" class="mail-check-grid"></div>
+            <div class="mail-ext-row">
+              <input id="mailCcExtInput" type="email" placeholder="팀 외 참조 이메일 추가 (Enter 또는 추가 버튼, 이번 발송 전용)" />
+              <button type="button" class="mini" id="btnAddMailCcExt">추가</button>
+            </div>
+            <div id="mailCcExtChips" class="mail-ext-chips"></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr; gap:5px; padding-top:6px; border-top:1px dashed var(--line);">
+            <div style="background:#fff; border:1px solid var(--line-soft); border-left:3px solid var(--accent-2); border-radius:7px; padding:5px 10px;">
+              <div style="font-size:10.5px; font-weight:700; color:var(--muted); margin-bottom:1px;">업무명</div>
               <div id="mailModalItemTitle" style="font-size:13px; font-weight:700; color:var(--text); word-break:break-word;">-</div>
             </div>
-            <div style="background:#fff; border:1px solid var(--line-soft); border-left:3px solid var(--ok); border-radius:7px; padding:7px 10px;">
-              <div style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:2px;">업체</div>
+            <div style="background:#fff; border:1px solid var(--line-soft); border-left:3px solid var(--ok); border-radius:7px; padding:5px 10px;">
+              <div style="font-size:10.5px; font-weight:700; color:var(--muted); margin-bottom:1px;">업체</div>
               <div id="mailModalVendor" style="font-size:13px; font-weight:700; color:var(--text); word-break:break-word;">-</div>
             </div>
           </div>
         </div>
-        <div class="field">
-          <label for="mailModalRequest">검토 및 요청 사항 (메일에만 발송, 업무 카드에는 미반영)</label>
-          <textarea id="mailModalRequest" style="min-height:120px;" placeholder="예: 하기 건 관련하여 유로 구조 밸런스 구성하여 Case별로 컨셉 수립 바랍니다."></textarea>
+
+        <div class="field mail-body-field">
+          <div class="field-label-row">
+            <label for="mailModalRequest">메일 내용 (메일에만 발송, 업무 카드에는 미반영)</label>
+            <button type="button" class="mini" id="btnResetMailBody">기본 양식으로 되돌리기</button>
+          </div>
+          <textarea id="mailModalRequest" style="font-family:inherit;" placeholder="메일 본문을 입력하세요."></textarea>
         </div>
       </div>
       <div class="modal-footer">
@@ -2763,43 +2950,218 @@
     }
 
     let pendingMailContext = null;
-    function closeMailModal() { document.getElementById("mailModalBackdrop").classList.remove("open"); pendingMailContext = null; syncModalBodyScrollLock(); }
+    let mailToSelected = new Set();
+    let mailCcSelected = new Set();
+    let mailToExternal = [];
+    let mailCcExternal = [];
+
+    function isValidEmailFormat(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
+    }
+
+    function getTeamDirectoryForMail() {
+      const list = Object.entries(EMAIL_TO_AUTHOR).map(([email, name]) => ({
+        email: email.trim().toLowerCase(),
+        label: normalizePmKey(name)
+      }));
+      if (!list.some(m => m.email === MAIL_LEADER_EMAIL)) {
+        list.push({ email: MAIL_LEADER_EMAIL, label: "김범채 팀장" });
+      }
+      return list;
+    }
+
+    function buildDefaultMailBody({ author, title, vendor }) {
+      const cleanAuthor = trimText(author) || "-";
+      const cleanTitle = trimText(title) || "(제목 없음)";
+      const cleanVendor = trimText(vendor) || "-";
+      const receiverLabel = cleanAuthor === "-"
+        ? "담당자님"
+        : (cleanAuthor.endsWith("님") ? cleanAuthor : `${cleanAuthor}님`);
+      return [
+        "안녕하십니까?",
+        "Solution 개발팀 김범채입니다.",
+        "",
+        `※ ${receiverLabel}`,
+        "- 하기 건 관련하여 검토 및 진행 바랍니다.",
+        "",
+        "[업무 정보]",
+        `- 업무명 : ${cleanTitle}`,
+        `- 업체 : ${cleanVendor}`,
+        "",
+        "[검토 및 요청 사항]",
+        "- ",
+        "",
+        "감사합니다."
+      ].join("\n");
+    }
+
+    function getEffectiveMailRecipients() {
+      const toSet = new Set();
+      mailToSelected.forEach(e => toSet.add(e));
+      mailToExternal.forEach(e => toSet.add(e));
+      const toList = Array.from(toSet);
+
+      const ccSet = new Set();
+      mailCcSelected.forEach(e => { if (!toSet.has(e)) ccSet.add(e); });
+      mailCcExternal.forEach(e => { if (!toSet.has(e)) ccSet.add(e); });
+      const ccList = Array.from(ccSet);
+
+      return { toList, ccList };
+    }
+
+    function renderMailRecipientUI() {
+      const teamList = getTeamDirectoryForMail();
+      const toWrap = document.getElementById("mailToTeamList");
+      const ccWrap = document.getElementById("mailCcTeamList");
+      const toExtWrap = document.getElementById("mailToExtChips");
+      const ccExtWrap = document.getElementById("mailCcExtChips");
+      if (!toWrap || !ccWrap) return;
+
+      toWrap.innerHTML = teamList.map(m => {
+        const checked = mailToSelected.has(m.email);
+        return `
+          <label class="mail-check-chip ${checked ? "checked" : ""}">
+            <input type="checkbox" data-mail-role="to" value="${escapeHtml(m.email)}" ${checked ? "checked" : ""} />
+            <span>${escapeHtml(m.label)}</span>
+          </label>
+        `;
+      }).join("");
+
+      ccWrap.innerHTML = teamList.map(m => {
+        const checked = mailCcSelected.has(m.email);
+        return `
+          <label class="mail-check-chip ${checked ? "checked" : ""}">
+            <input type="checkbox" data-mail-role="cc" value="${escapeHtml(m.email)}" ${checked ? "checked" : ""} />
+            <span>${escapeHtml(m.label)}</span>
+          </label>
+        `;
+      }).join("");
+
+      if (toExtWrap) {
+        toExtWrap.innerHTML = mailToExternal.map((email, idx) => `
+          <span class="mail-ext-chip">${escapeHtml(email)} <button type="button" onclick="removeMailExt('to', ${idx})" aria-label="삭제">×</button></span>
+        `).join("");
+      }
+      if (ccExtWrap) {
+        ccExtWrap.innerHTML = mailCcExternal.map((email, idx) => `
+          <span class="mail-ext-chip">${escapeHtml(email)} <button type="button" onclick="removeMailExt('cc', ${idx})" aria-label="삭제">×</button></span>
+        `).join("");
+      }
+
+      const { toList, ccList } = getEffectiveMailRecipients();
+      document.getElementById("mailToCountText").textContent = `${toList.length}명 선택`;
+      document.getElementById("mailCcCountText").textContent = `${ccList.length}명 선택`;
+    }
+
+    window.removeMailExt = (role, idx) => {
+      if (role === "to") mailToExternal.splice(idx, 1);
+      else mailCcExternal.splice(idx, 1);
+      renderMailRecipientUI();
+    };
+
+    function addExternalMail(role) {
+      const inputId = role === "to" ? "mailToExtInput" : "mailCcExtInput";
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const email = trimText(input.value).toLowerCase();
+      if (!email) return;
+      if (!isValidEmailFormat(email)) {
+        toast("올바른 이메일 주소를 입력해 주세요.");
+        input.focus();
+        return;
+      }
+      const targetList = role === "to" ? mailToExternal : mailCcExternal;
+      const targetSet = role === "to" ? mailToSelected : mailCcSelected;
+      if (targetSet.has(email) || targetList.includes(email)) {
+        toast("이미 추가된 이메일입니다.");
+        input.value = "";
+        return;
+      }
+      targetList.push(email);
+      input.value = "";
+      renderMailRecipientUI();
+    }
+
+    function closeMailModal() {
+      document.getElementById("mailModalBackdrop").classList.remove("open");
+      pendingMailContext = null;
+      syncModalBodyScrollLock();
+    }
+
     function openMailModal() {
       if (!currentUser || !isLeaderAccount()) { toast("메일 발송은 허용된 팀장/테스트 계정만 사용할 수 있습니다."); return; }
       const editId = trimText(document.getElementById("editId").value);
       if (!editId) { alert("먼저 업무를 저장한 뒤 메일을 발송해 주세요."); return; }
       const existing = items.find(i => i.id === editId);
       if (!existing) { alert("저장된 업무 항목을 찾을 수 없습니다. 다시 선택 후 저장해 주세요."); return; }
-      const currentPm = normalizePmKey(document.getElementById("fAuthor").value), toEmail = buildAuthorToEmailMap().get(currentPm);
-      if (!currentPm || !toEmail) { alert("등록된 팀원 PM이 아닙니다. Project Manager(담당자)를 확인해 주세요."); document.getElementById("fAuthor").focus(); return; }
-      const allTeamEmails = Array.from(new Set(Object.keys(EMAIL_TO_AUTHOR).map(e => e.trim().toLowerCase()).filter(Boolean)));
-      if (!allTeamEmails.includes(MAIL_LEADER_EMAIL)) allTeamEmails.push(MAIL_LEADER_EMAIL);
-      const ccEmails = allTeamEmails.filter(e => e !== toEmail);
-      const mailMeta = existing.mailMeta || null, prevPm = normalizePmKey(mailMeta?.sentForAuthor || ""), noticeEl = document.getElementById("mailModalNotice");
-      if (mailMeta?.sent) { noticeEl.style.display = "block"; noticeEl.textContent = (prevPm && prevPm !== currentPm) ? `담당자가 [${prevPm}]에서 [${currentPm}]으로 변경되었습니다. 재발송됩니다.` : "이미 발송된 업무입니다. 다시 발송하시겠습니까?"; }
-      else { noticeEl.style.display = "none"; noticeEl.textContent = ""; }
-      pendingMailContext = { existing, currentPm, toEmail, ccEmails };
-      const emailToAuthorMap = new Map(Object.entries(EMAIL_TO_AUTHOR).map(([email, name]) => [email.trim().toLowerCase(), normalizePmKey(name)]));
-      const ccNames = ccEmails.map(email => email === MAIL_LEADER_EMAIL ? "김범채 팀장" : (emailToAuthorMap.get(email) || email));
+
+      const currentPm = normalizePmKey(document.getElementById("fAuthor").value);
+      const defaultToEmail = buildAuthorToEmailMap().get(currentPm) || "";
+      const teamList = getTeamDirectoryForMail();
+
+      mailToSelected = new Set(defaultToEmail ? [defaultToEmail] : []);
+      mailCcSelected = new Set(teamList.map(m => m.email).filter(e => e !== defaultToEmail));
+      mailToExternal = [];
+      mailCcExternal = [];
+
+      const mailMeta = existing.mailMeta || null;
+      const prevPm = normalizePmKey(mailMeta?.sentForAuthor || "");
+      const noticeEl = document.getElementById("mailModalNotice");
+      if (mailMeta?.sent) {
+        noticeEl.style.display = "block";
+        noticeEl.textContent = (prevPm && prevPm !== currentPm)
+          ? `담당자가 [${prevPm}]에서 [${currentPm}]으로 변경되었습니다. 재발송됩니다.`
+          : "이미 발송된 업무입니다. 다시 발송하시겠습니까?";
+      } else {
+        noticeEl.style.display = "none";
+        noticeEl.textContent = "";
+      }
+
+      const titleVal = trimText(document.getElementById("fTitle").value) || existing.title;
+      const vendorVal = trimText(document.getElementById("fVendor").value) || "-";
+      pendingMailContext = { existing, currentPm, titleVal, vendorVal };
+
       document.getElementById("mailModalSub").textContent = `발신 계정: ${currentUser.email}`;
-      document.getElementById("mailModalTo").textContent = currentPm;
-      document.getElementById("mailModalCc").textContent = ccNames.length ? `${ccNames.join(", ")} (${ccNames.length}명)` : "없음";
-      document.getElementById("mailModalItemTitle").textContent = trimText(document.getElementById("fTitle").value) || existing.title;
-      document.getElementById("mailModalVendor").textContent = trimText(document.getElementById("fVendor").value) || "-";
-      document.getElementById("mailModalRequest").value = "";
-      document.getElementById("mailModalBackdrop").classList.add("open"); syncModalBodyScrollLock(); document.getElementById("mailModalRequest").focus();
+      document.getElementById("mailModalItemTitle").textContent = titleVal;
+      document.getElementById("mailModalVendor").textContent = vendorVal;
+      document.getElementById("mailToExtInput").value = "";
+      document.getElementById("mailCcExtInput").value = "";
+      renderMailRecipientUI();
+
+      const bodyEl = document.getElementById("mailModalRequest");
+      bodyEl.value = buildDefaultMailBody({ author: currentPm, title: titleVal, vendor: vendorVal });
+
+      document.getElementById("mailModalBackdrop").classList.add("open");
+      syncModalBodyScrollLock();
+      bodyEl.focus();
+      const dashIdx = bodyEl.value.indexOf("[검토 및 요청 사항]\n- ");
+      if (dashIdx >= 0) {
+        const pos = dashIdx + "[검토 및 요청 사항]\n- ".length;
+        bodyEl.setSelectionRange(pos, pos);
+      }
     }
+
     async function confirmSendAssignMail() {
       if (!pendingMailContext || !currentUser || !isLeaderAccount()) return;
+      const { toList, ccList } = getEffectiveMailRecipients();
+      if (!toList.length) {
+        alert("수신(To) 이메일을 1명 이상 선택하거나 추가해 주세요.");
+        return;
+      }
       const cfg = ensureMailConfig(); if (!cfg) return;
-      const { existing, currentPm, toEmail, ccEmails } = pendingMailContext, requestText = normalizeReviewText(document.getElementById("mailModalRequest").value);
+      const { existing, currentPm } = pendingMailContext;
+      const customBody = String(document.getElementById("mailModalRequest").value || "").replace(/\r\n?/g, "\n");
       const btn = document.getElementById("btnSendMail"), confirmBtn = document.getElementById("btnConfirmSendMail");
       btn.disabled = true; confirmBtn.disabled = true; toast("메일 발송 요청 중...");
       try {
         const res = await fetch(cfg.gasUrl, {
           method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
-            token: cfg.token, senderEmail: currentUser.email, to: toEmail, cc: ccEmails,
+            token: cfg.token,
+            senderEmail: currentUser.email,
+            to: toList.join(","),
+            cc: ccList,
+            customBody,
             item: {
               id: existing.id, year: getYear(existing.date), title: trimText(document.getElementById("fTitle").value) || existing.title,
               author: currentPm, category: document.getElementById("fCategory").value || existing.category, date: document.getElementById("fDate").value || existing.date,
@@ -2807,19 +3169,51 @@
               system: trimText(document.getElementById("fSystem").value), salesRep: trimText(document.getElementById("fSalesRep").value),
               status: document.getElementById("fStatus").value || existing.status, progress: Number(document.getElementById("fProgress").value || 0),
               amountText: formatAmount({ amount: parseAmountInput(document.getElementById("fAmount").value), amountStatus: document.getElementById("fAmountStatus").value, amountReason: trimText(document.getElementById("fAmountReason").value) }),
-              folder: resolveItemFullPath(existing), fileName: trimText(document.getElementById("fFileName").value), review: requestText
+              folder: resolveItemFullPath(existing), fileName: trimText(document.getElementById("fFileName").value), review: customBody
             }
           })
         });
         const result = await res.json();
         if (!res.ok || !result?.ok) throw new Error(result?.error || `HTTP ${res.status}`);
-        const nextMailMeta = { sent: true, sentAt: result.sentAt || new Date().toISOString(), sentBy: currentUser.email, sentForAuthor: currentPm, to: toEmail, ccCount: ccEmails.length };
+        const nextMailMeta = {
+          sent: true,
+          sentAt: result.sentAt || new Date().toISOString(),
+          sentBy: currentUser.email,
+          sentForAuthor: currentPm,
+          to: toList.join(","),
+          toCount: toList.length,
+          ccCount: ccList.length
+        };
         await update(ref(db, `${BASE_PATH}/years/${getYear(existing.date)}/items/${existing.id}`), { mailMeta: nextMailMeta });
         existing.mailMeta = nextMailMeta; closeMailModal(); syncMailButtonAndBadge(existing); renderList();
-        toast(`메일 발송 완료 (수신: ${currentPm}, 참조 ${ccEmails.length}명)`);
+        toast(`메일 발송 완료 (수신 ${toList.length}명, 참조 ${ccList.length}명)`);
       } catch (err) { console.error(err); alert(`메일 발송 실패: ${err.message || err}`); }
       finally { btn.disabled = !isLeaderAccount(); confirmBtn.disabled = false; }
     }
+
+    document.getElementById("mailModalBackdrop").addEventListener("change", (e) => {
+      const cb = e.target;
+      if (!cb || cb.type !== "checkbox" || !cb.dataset.mailRole) return;
+      const email = cb.value;
+      if (cb.dataset.mailRole === "to") {
+        if (cb.checked) mailToSelected.add(email);
+        else mailToSelected.delete(email);
+      } else if (cb.dataset.mailRole === "cc") {
+        if (cb.checked) mailCcSelected.add(email);
+        else mailCcSelected.delete(email);
+      }
+      renderMailRecipientUI();
+    });
+    document.getElementById("btnAddMailToExt").addEventListener("click", () => addExternalMail("to"));
+    document.getElementById("btnAddMailCcExt").addEventListener("click", () => addExternalMail("cc"));
+    document.getElementById("mailToExtInput").addEventListener("keydown", (e) => { if (e.key === "Enter" && !isImeComposing(e)) { e.preventDefault(); addExternalMail("to"); } });
+    document.getElementById("mailCcExtInput").addEventListener("keydown", (e) => { if (e.key === "Enter" && !isImeComposing(e)) { e.preventDefault(); addExternalMail("cc"); } });
+    document.getElementById("btnResetMailBody").addEventListener("click", () => {
+      if (!pendingMailContext) return;
+      const { currentPm, titleVal, vendorVal } = pendingMailContext;
+      document.getElementById("mailModalRequest").value = buildDefaultMailBody({ author: currentPm, title: titleVal, vendor: vendorVal });
+      toast("기본 양식으로 되돌렸습니다.");
+    });
 
     document.getElementById("btnSendMail").addEventListener("click", openMailModal);
     document.getElementById("btnCloseMailModal").addEventListener("click", closeMailModal);
