@@ -592,21 +592,78 @@
       background: var(--accent-soft);
       color: var(--accent);
     }
-    .badge.cat-system { background: #dbeafe; color: #1e40af; }
-    .badge.cat-market { background: #ede9fe; color: #5b21b6; }
-    .badge.cat-support { background: #fef3c7; color: #92400e; }
-    .badge.cat-issue { background: #ffe4e6; color: #be123c; }
-    .badge.cat-standard { background: #e2e8f0; color: #334155; }
-    .badge.cat-custom-0 { background: #ccfbf1; color: #0f766e; }
-    .badge.cat-custom-1 { background: #fce7f3; color: #9d174d; }
-    .badge.cat-custom-2 { background: #e0e7ff; color: #3730a3; }
-    .badge.cat-custom-3 { background: #ffedd5; color: #9a3412; }
-    .badge.cat-custom-4 { background: #dcfce7; color: #166534; }
-    .badge.cat-custom-5 { background: #fae8ff; color: #86198f; }
-    .badge.cat-custom-6 { background: #e0f2fe; color: #0369a1; }
-    .badge.cat-custom-7 { background: #fef9c3; color: #854d0e; }
-    .badge.cat-custom-8 { background: #f3e8ff; color: #6b21a8; }
-    .badge.cat-custom-9 { background: #ffe4e6; color: #9f1239; }
+    .badge.cat-system { background: var(--cat-system-bg); color: var(--cat-system-fg); border: 1px solid #93c5fd; }
+    .badge.cat-market { background: var(--cat-market-bg); color: var(--cat-market-fg); border: 1px solid #c4b5fd; }
+    .badge.cat-support { background: var(--cat-support-bg); color: var(--cat-support-fg); border: 1px solid #fcd34d; }
+    .badge.cat-issue { background: var(--cat-issue-bg); color: var(--cat-issue-fg); border: 1px solid #fda4af; }
+    .badge.cat-standard { background: var(--cat-standard-bg); color: var(--cat-standard-fg); border: 1px solid #94a3b8; }
+    .badge.cat-custom-0 { background: var(--cat-custom-0-bg); color: var(--cat-custom-0-fg); border: 1px solid #5eead4; }
+    .badge.cat-custom-1 { background: var(--cat-custom-1-bg); color: var(--cat-custom-1-fg); border: 1px solid #f9a8d4; }
+    .badge.cat-custom-2 { background: var(--cat-custom-2-bg); color: var(--cat-custom-2-fg); border: 1px solid #a5b4fc; }
+    .badge.cat-custom-3 { background: var(--cat-custom-3-bg); color: var(--cat-custom-3-fg); border: 1px solid #fdba74; }
+    .badge.cat-custom-4 { background: var(--cat-custom-4-bg); color: var(--cat-custom-4-fg); border: 1px solid #86efac; }
+    .badge.cat-custom-5 { background: var(--cat-custom-5-bg); color: var(--cat-custom-5-fg); border: 1px solid #f0abfc; }
+    .badge.cat-custom-6 { background: var(--cat-custom-6-bg); color: var(--cat-custom-6-fg); border: 1px solid #7dd3fc; }
+    .badge.cat-custom-7 { background: var(--cat-custom-7-bg); color: var(--cat-custom-7-fg); border: 1px solid #fde047; }
+    .badge.cat-custom-8 { background: var(--cat-custom-8-bg); color: var(--cat-custom-8-fg); border: 1px solid #d8b4fe; }
+    .badge.cat-custom-9 { background: var(--cat-custom-9-bg); color: var(--cat-custom-9-fg); border: 1px solid #fda4af; }
+    /* Category color tokens (high-contrast + left accent stripe) */
+    :root {
+      --cat-system-bg: #bfdbfe; --cat-system-fg: #1e3a8a; --cat-system-bar: #2563eb;
+      --cat-market-bg: #ddd6fe; --cat-market-fg: #4c1d95; --cat-market-bar: #7c3aed;
+      --cat-support-bg: #fde68a; --cat-support-fg: #78350f; --cat-support-bar: #d97706;
+      --cat-issue-bg: #fecdd3; --cat-issue-fg: #9f1239; --cat-issue-bar: #e11d48;
+      --cat-standard-bg: #cbd5e1; --cat-standard-fg: #1e293b; --cat-standard-bar: #475569;
+      --cat-custom-0-bg: #99f6e4; --cat-custom-0-fg: #115e59; --cat-custom-0-bar: #0d9488;
+      --cat-custom-1-bg: #fbcfe8; --cat-custom-1-fg: #831843; --cat-custom-1-bar: #db2777;
+      --cat-custom-2-bg: #c7d2fe; --cat-custom-2-fg: #312e81; --cat-custom-2-bar: #4f46e5;
+      --cat-custom-3-bg: #fed7aa; --cat-custom-3-fg: #7c2d12; --cat-custom-3-bar: #ea580c;
+      --cat-custom-4-bg: #bbf7d0; --cat-custom-4-fg: #14532d; --cat-custom-4-bar: #16a34a;
+      --cat-custom-5-bg: #f5d0fe; --cat-custom-5-fg: #701a75; --cat-custom-5-bar: #c026d3;
+      --cat-custom-6-bg: #bae6fd; --cat-custom-6-fg: #0c4a6e; --cat-custom-6-bar: #0284c7;
+      --cat-custom-7-bg: #fef08a; --cat-custom-7-fg: #713f12; --cat-custom-7-bar: #ca8a04;
+      --cat-custom-8-bg: #e9d5ff; --cat-custom-8-fg: #581c87; --cat-custom-8-bar: #9333ea;
+      --cat-custom-9-bg: #fda4af; --cat-custom-9-fg: #881337; --cat-custom-9-bar: #e11d48;
+    }
+    .card[data-cat-class] { border-left: 5px solid var(--cat-bar, var(--line)); }
+    .card[data-cat-class="cat-system"] { --cat-bar: var(--cat-system-bar); }
+    .card[data-cat-class="cat-market"] { --cat-bar: var(--cat-market-bar); }
+    .card[data-cat-class="cat-support"] { --cat-bar: var(--cat-support-bar); }
+    .card[data-cat-class="cat-issue"] { --cat-bar: var(--cat-issue-bar); }
+    .card[data-cat-class="cat-standard"] { --cat-bar: var(--cat-standard-bar); }
+    .card[data-cat-class="cat-custom-0"] { --cat-bar: var(--cat-custom-0-bar); }
+    .card[data-cat-class="cat-custom-1"] { --cat-bar: var(--cat-custom-1-bar); }
+    .card[data-cat-class="cat-custom-2"] { --cat-bar: var(--cat-custom-2-bar); }
+    .card[data-cat-class="cat-custom-3"] { --cat-bar: var(--cat-custom-3-bar); }
+    .card[data-cat-class="cat-custom-4"] { --cat-bar: var(--cat-custom-4-bar); }
+    .card[data-cat-class="cat-custom-5"] { --cat-bar: var(--cat-custom-5-bar); }
+    .card[data-cat-class="cat-custom-6"] { --cat-bar: var(--cat-custom-6-bar); }
+    .card[data-cat-class="cat-custom-7"] { --cat-bar: var(--cat-custom-7-bar); }
+    .card[data-cat-class="cat-custom-8"] { --cat-bar: var(--cat-custom-8-bar); }
+    .card[data-cat-class="cat-custom-9"] { --cat-bar: var(--cat-custom-9-bar); }
+    .report-cat-block {
+      border-left: 5px solid var(--cat-bar, var(--accent-2));
+      background: var(--surface-2);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .report-cat-block.cat-system { border-left-color: var(--cat-system-bar); }
+    .report-cat-block.cat-market { border-left-color: var(--cat-market-bar); }
+    .report-cat-block.cat-support { border-left-color: var(--cat-support-bar); }
+    .report-cat-block.cat-issue { border-left-color: var(--cat-issue-bar); }
+    .report-cat-block.cat-standard { border-left-color: var(--cat-standard-bar); }
+    .report-cat-block.cat-custom-0 { border-left-color: var(--cat-custom-0-bar); }
+    .report-cat-block.cat-custom-1 { border-left-color: var(--cat-custom-1-bar); }
+    .report-cat-block.cat-custom-2 { border-left-color: var(--cat-custom-2-bar); }
+    .report-cat-block.cat-custom-3 { border-left-color: var(--cat-custom-3-bar); }
+    .report-cat-block.cat-custom-4 { border-left-color: var(--cat-custom-4-bar); }
+    .report-cat-block.cat-custom-5 { border-left-color: var(--cat-custom-5-bar); }
+    .report-cat-block.cat-custom-6 { border-left-color: var(--cat-custom-6-bar); }
+    .report-cat-block.cat-custom-7 { border-left-color: var(--cat-custom-7-bar); }
+    .report-cat-block.cat-custom-8 { border-left-color: var(--cat-custom-8-bar); }
+    .report-cat-block.cat-custom-9 { border-left-color: var(--cat-custom-9-bar); }
+
     .badge.status-완료 { background: var(--ok-soft); color: var(--ok); }
     .badge.status-보류 { background: var(--warn-soft); color: var(--warn); }
     .badge.status-total { background: #e2e8f0; color: #1e293b; }
@@ -1188,6 +1245,10 @@
           </div>
         </div>
 
+        <div class="card">
+          <h3 style="margin:0 0 10px;">카테고리별 요약 카드</h3>
+          <div id="reportCategoryBlocks"></div>
+        </div>
         <div class="card">
           <h3 style="margin:0 0 10px;">PPT 붙여넣기용 개조식 초안</h3>
           <div id="pptDraft" class="report-box"></div>
@@ -2265,21 +2326,21 @@
     .badge.status-완료 { background: var(--ok-soft); color: var(--ok); }
     .badge.status-보류 { background: var(--warn-soft); color: var(--warn); }
     .badge.status-total { background: #e2e8f0; color: #1e293b; }
-    .badge.cat-system { background: #dbeafe; color: #1e40af; }
-    .badge.cat-market { background: #ede9fe; color: #5b21b6; }
-    .badge.cat-support { background: #fef3c7; color: #92400e; }
-    .badge.cat-issue { background: #ffe4e6; color: #be123c; }
-    .badge.cat-standard { background: #e2e8f0; color: #334155; }
-    .badge.cat-custom-0 { background: #ccfbf1; color: #0f766e; }
-    .badge.cat-custom-1 { background: #fce7f3; color: #9d174d; }
-    .badge.cat-custom-2 { background: #e0e7ff; color: #3730a3; }
-    .badge.cat-custom-3 { background: #ffedd5; color: #9a3412; }
-    .badge.cat-custom-4 { background: #dcfce7; color: #166534; }
-    .badge.cat-custom-5 { background: #fae8ff; color: #86198f; }
-    .badge.cat-custom-6 { background: #e0f2fe; color: #0369a1; }
-    .badge.cat-custom-7 { background: #fef9c3; color: #854d0e; }
-    .badge.cat-custom-8 { background: #f3e8ff; color: #6b21a8; }
-    .badge.cat-custom-9 { background: #ffe4e6; color: #9f1239; }
+    .badge.cat-system { background: #bfdbfe; color: #1e3a8a; border: 1px solid #93c5fd; }
+    .badge.cat-market { background: #ddd6fe; color: #4c1d95; border: 1px solid #c4b5fd; }
+    .badge.cat-support { background: #fde68a; color: #78350f; border: 1px solid #fcd34d; }
+    .badge.cat-issue { background: #fecdd3; color: #9f1239; border: 1px solid #fda4af; }
+    .badge.cat-standard { background: #cbd5e1; color: #1e293b; border: 1px solid #94a3b8; }
+    .badge.cat-custom-0 { background: #99f6e4; color: #115e59; border: 1px solid #5eead4; }
+    .badge.cat-custom-1 { background: #fbcfe8; color: #831843; border: 1px solid #f9a8d4; }
+    .badge.cat-custom-2 { background: #c7d2fe; color: #312e81; border: 1px solid #a5b4fc; }
+    .badge.cat-custom-3 { background: #fed7aa; color: #7c2d12; border: 1px solid #fdba74; }
+    .badge.cat-custom-4 { background: #bbf7d0; color: #14532d; border: 1px solid #86efac; }
+    .badge.cat-custom-5 { background: #f5d0fe; color: #701a75; border: 1px solid #f0abfc; }
+    .badge.cat-custom-6 { background: #bae6fd; color: #0c4a6e; border: 1px solid #7dd3fc; }
+    .badge.cat-custom-7 { background: #fef08a; color: #713f12; border: 1px solid #fde047; }
+    .badge.cat-custom-8 { background: #e9d5ff; color: #581c87; border: 1px solid #d8b4fe; }
+    .badge.cat-custom-9 { background: #fda4af; color: #881337; border: 1px solid #fda4af; }
     .badge.due-tag { background: #fef2f2; color: #b91c1c; }
     .badge.due-soon { background: #fffbeb; color: #b45309; }
     .meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 2px; font-size: 11px; color: var(--muted); }
@@ -3334,7 +3395,7 @@
         const catClass = getCategoryBadgeClass(item.category);
         const logs = item.logs || [];
         return `
-          <article class="card selectable ${isSelected ? "selected" : ""}" data-item-id="${escapeHtml(item.id)}" onclick="editItem('${escapeHtml(item.id)}', '${escapeHtml(getYear(item.date))}')">
+          <article class="card selectable ${isSelected ? "selected" : ""}" data-cat-class="${escapeHtml(catClass)}" data-item-id="${escapeHtml(item.id)}" onclick="editItem('${escapeHtml(item.id)}', '${escapeHtml(getYear(item.date))}')">
             <div class="card-header">
               <div>
                 <div class="badges">
@@ -3630,6 +3691,24 @@
       });
       if (trimText(planText)) lines.push(`[차년도 계획 (${Number(year) + 1}년)]`, trimText(planText));
       document.getElementById("pptDraft").textContent = lines.join("\n");
+      const blocksWrap = document.getElementById("reportCategoryBlocks");
+      if (blocksWrap) {
+        blocksWrap.innerHTML = categories.map(cat => {
+          const list = scoped.filter(i => i.category === cat);
+          const catClass = getCategoryBadgeClass(cat);
+          return `
+            <div class="report-cat-block ${escapeHtml(catClass)}">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+                <span class="badge ${escapeHtml(catClass)}">${escapeHtml(cat)}</span>
+                <span style="font-size:12px; color:var(--muted); font-weight:700;">${list.length}건</span>
+              </div>
+              <div style="font-size:12.5px; color:var(--text);">
+                ${list.length ? list.map(i => `<div>• ${escapeHtml(i.date)} | ${escapeHtml(i.vendor || "-")} | <strong>${escapeHtml(i.title)}</strong> (${escapeHtml(i.status)} ${i.progress ?? 0}%)</div>`).join("") : `<span style="color:var(--muted);">해당 기간 내역 없음</span>`}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
     }
 
     document.getElementById("repYear").addEventListener("change", () => { document.getElementById("reportFileName").value = ""; renderReport(); });
