@@ -362,23 +362,23 @@
 
     .grid-2 { display: grid; grid-template-columns: 1.05fr 1.35fr; gap: 14px; align-items: start; }
     .form-card {
-      position: sticky; top: 68px; max-height: calc(100vh - 78px); overflow-y: auto;
-      box-shadow: var(--shadow-md); padding: 12px 15px; margin-bottom: 0; display: flex; flex-direction: column;
+      position: sticky; top: 66px; max-height: calc(100vh - 76px); overflow-y: auto;
+      box-shadow: var(--shadow-md); padding: 10px 14px; margin-bottom: 0; display: flex; flex-direction: column;
     }
     .form-card #itemForm { display: flex; flex-direction: column; min-height: 0; flex: 1; }
     .form-card .card-header { margin-bottom: 8px; }
     .form-card h2 { margin: 0; font-size: 15.5px; line-height: 1.2; }
     .form-card input, .form-card select, .form-card textarea { font-size: 13px; line-height: 1.32; padding: 5.5px 9px; }
     .form-card label { font-size: 12px; line-height: 1.22; color: #1e293b; font-weight: 700; margin-bottom: 2px; }
-    .form-card .form-section { padding: 8px 11px; margin-bottom: 7px; }
-    .form-card .form-section-header { margin-bottom: 3px; }
-    .form-card .form-section-title { font-size: 12px; line-height: 1.2; margin-bottom: 3px; }
-    .form-card .form-stack { gap: 6px; }
-    .form-card .row-2, .form-card .row-3, .form-card .row-4 { gap: 7px; }
+    .form-card .form-section { padding: 6.5px 10px; margin-bottom: 5px; }
+    .form-card .form-section-header { margin-bottom: 2px; }
+    .form-card .form-section-title { font-size: 11.5px; line-height: 1.15; margin-bottom: 2px; }
+    .form-card .form-stack { gap: 4.5px; }
+    .form-card .row-2, .form-card .row-3, .form-card .row-4 { gap: 6px; }
     .form-card .review-grow-field { display: flex; flex-direction: column; }
-    .form-card #fReview { min-height: 116px; height: 132px; max-height: 220px; resize: vertical; }
-    .form-card .memo-popup-bar { padding: 5px 10px; font-size: 12px; line-height: 1.28; }
-    .form-card .form-actions { margin-top: auto; padding-top: 8px; }
+    .form-card #fReview { min-height: 96px; height: 112px; max-height: 200px; resize: vertical; }
+    .form-card .memo-popup-bar { padding: 4px 9px; font-size: 11.5px; line-height: 1.24; }
+    .form-card .form-actions { margin-top: auto; padding-top: 6px; }
     .form-card button.mini { font-size: 11.5px; padding: 2px 8px; }
 
     @media (max-width: 1040px) {
@@ -1365,7 +1365,7 @@
 
     const BASE_PATH = "yudo_sol_dev";
     const DEFAULT_AUTHOR = "김상민";
-    const DEFAULT_REVIEW_HEIGHT = 132;
+    const DEFAULT_REVIEW_HEIGHT = 112;
     const DEFAULT_BASE_FOLDER_PATH = "U:\\솔루션 개발팀\\5. 일반\\001. 개인폴더\\017. 김상민\\001. Work";
     const HEIGHTS_KEY = "yudo_sol_dev_ui_heights_v1";
     const BASE_FOLDER_KEY = "yudo_sol_dev_base_folder_v1";
@@ -1729,7 +1729,7 @@
       const reviewEl = document.getElementById("fReview");
       const saved = itemId ? uiHeights[itemId] : null;
       isApplyingHeights = true;
-      reviewEl.style.height = `${saved?.reviewHeight ? clampHeight(saved.reviewHeight, 116, 220) : DEFAULT_REVIEW_HEIGHT}px`;
+      reviewEl.style.height = `${saved?.reviewHeight ? clampHeight(saved.reviewHeight, 96, 200) : DEFAULT_REVIEW_HEIGHT}px`;
       requestAnimationFrame(() => { isApplyingHeights = false; });
     }
     function getQuarter(dateStr) { const m = Number((dateStr || "").split("-")[1] || 1); return m <= 3 ? "Q1" : m <= 6 ? "Q2" : m <= 9 ? "Q3" : "Q4"; }
@@ -2572,7 +2572,7 @@
       new ResizeObserver(() => {
         if (isApplyingHeights) return;
         const targetId = document.getElementById("editId").value || "__new__";
-        uiHeights[targetId] = { ...(uiHeights[targetId] || {}), reviewHeight: clampHeight(reviewTextarea.offsetHeight, 116, 220) };
+        uiHeights[targetId] = { ...(uiHeights[targetId] || {}), reviewHeight: clampHeight(reviewTextarea.offsetHeight, 96, 200) };
         saveUiHeights();
       }).observe(reviewTextarea);
     }
